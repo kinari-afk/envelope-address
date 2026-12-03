@@ -43,3 +43,10 @@ PC のブラウザで、1画面（1366×768 以上）に全部の入力欄とプ
 - 配置はすべて mm 単位で計算します。郵便番号の枠は、定形封筒の標準的な位置（上から12mm、右から8mm）を基準にしています
 - 直接印刷では CSS の `@page { size: 120mm 235mm; margin: 0 }` で用紙を封筒の実寸にしています
 - PDF は、同じ配置を canvas に 300dpi で描き、[jsPDF](https://github.com/parallax/jsPDF) で封筒サイズのページにしています
+
+## ファイル構成
+
+- `index.html`：アプリ本体（これだけで動きます）
+- `favicon.svg`：タブのアイコンの元データ（`index.html` にも埋め込み済み）
+- `favicon-32.png`：SVGに対応しないブラウザ用のアイコン
+- `apple-touch-icon.png`：iPhone・iPad のホーム画面に追加したときのアイコン

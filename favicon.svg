@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 縦長の封筒。右上に郵便番号の赤枠、中央に宛名（太い縦線）、右に住所（細い縦線） -->
+  <rect x="8" y="3" width="48" height="58" rx="6" fill="#fffdf8" stroke="#1c2127" stroke-width="4"/>
+  <g fill="none" stroke="#c8102e" stroke-width="2.6">
+    <rect x="24" y="10" width="7.5" height="9.5" rx="1.2"/>
+    <rect x="33.5" y="10" width="7.5" height="9.5" rx="1.2"/>
+    <rect x="43" y="10" width="7.5" height="9.5" rx="1.2"/>
+  </g>
+  <rect x="25" y="25" width="10" height="29" rx="2.5" fill="#1c2127"/>
+  <rect x="41.5" y="25" width="5" height="20" rx="2" fill="#1c2127" opacity=".55"/>
+</svg>

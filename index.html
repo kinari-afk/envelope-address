@@ -219,7 +219,7 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
           </div>
           <div class="checks">
             <label class="check" id="w-kanji"><input type="checkbox" id="o-kanji" checked>番地を漢数字に</label>
-            <label class="check" id="w-labelbox" hidden><input type="checkbox" id="o-labelbox" checked>ラベルの枠線</label>
+            <label class="check" id="w-labelbox" hidden><input type="checkbox" id="o-labelbox">ラベルの枠線</label>
             <label class="check"><input type="checkbox" id="o-zipbox" checked>郵便番号を赤枠に合わせる</label>
           </div>
         </section>
@@ -439,10 +439,10 @@ function zipItems(zip, W, o, withDigits) {
   return out;
 }
 // 横書きの在中表記。枠の余白は字の大きさに比例（左右0.7字・上下0.5字）
-function zaichuH(it, text, o, maxFont, maxW, { left, right, top, bottom }) {
+function zaichuH(it, text, o, maxFont, maxW, { left, right, centerX, top, bottom }) {
   const z = hItem(text, 0, 0, maxW, maxFont, { weight: 500, color: o.zred ? RED : undefined });
   const tw = ems(text) * z.font, padX = z.font * 0.7, padY = z.font * 0.5;
-  const bx = right != null ? right - tw - padX * 2 : left;
+  const bx = centerX != null ? centerX - (tw + padX * 2) / 2 : right != null ? right - tw - padX * 2 : left;
   const by = bottom != null ? bottom - z.font - padY * 2 : top;
   z.x = bx + padX; z.y = by + padY;
   it.push(z);
@@ -513,7 +513,7 @@ function layoutFront(e, snd, o) {
     // ラベル風：縦長の封筒に、宛名ラベルを1枚貼ったような横書きのまとまり
     const f = clamp(W / 120, 0.75, 1.6), sy = H / 235;
     const lx = W * 0.08, lw = W * 0.84;
-    const ly = useBox ? ZIP.top + ZIP.h + 12 * sy : 24 * sy;
+    const ly = Math.max(H * 0.19, useBox ? ZIP.top + ZIP.h + 12 * sy : 0);   // 長3で上から約45mm
     const pad = 5.5 * f, x0 = lx + pad, iw = lw - pad * 2;
     let y = ly + pad, last = 0;
     const row = (t, indent, mf, opt) => {
@@ -529,7 +529,7 @@ function layoutFront(e, snd, o) {
     if (name.trim()) { y += 3.5 * f; row(name, 0, 8 * f, { center: true, spread: 0.3, weight: 600 }); }
     const lBottom = y - last * 0.6 + pad;
     if (o.labelbox) it.push({ t: "rect", x: lx, y: ly, w: lw, h: lBottom - ly, color: "#111", lw: 0.3, r: 2.5 * f });
-    if (zt) zaichuH(it, zt, o, 4.6 * f, lw * 0.9, { left: lx, top: lBottom + 8 * sy });
+    if (zt) zaichuH(it, zt, o, 4.6 * f, lw * 0.9, { centerX: W / 2, top: lBottom + 10 * sy });
     if (senderFront) {
       const lines = [zipText(snd.zip), snd.addr1, snd.addr2, snd.name].filter(Boolean);
       let sy2 = H - 14 * sy - lines.length * 3.4 * f * 1.5;
@@ -680,7 +680,7 @@ function setSize(key, fromUser) {
   currentSize = key;
   document.querySelectorAll('input[name="o-size"]').forEach(r => r.checked = r.value === key);
   $("o-other").value = (key === "naga3" || key === "kaku2") ? "" : key;
-  if (fromUser) $("o-zipbox").checked = SIZES[key].zip;
+  if (fromUser) $("o-zipbox").checked = SIZES[key].zip && document.querySelector('input[name="o-mode"]:checked').value !== "lab";
 }
 function pagesFor(e, o) {
   const snd = readSender();
@@ -983,6 +983,11 @@ function restore() {
 
 /* ───────── 起動 ───────── */
 document.querySelectorAll('input[name="o-size"]').forEach(r => r.addEventListener("change", () => { setSize(r.value, true); render(); }));
+// 書き方を切り替えたら、その書き方に合う初期値にそろえる
+document.querySelectorAll('input[name="o-mode"]').forEach(r => r.addEventListener("change", () => {
+  if (r.value === "lab") { $("o-labelbox").checked = false; $("o-zipbox").checked = false; $("z-box").checked = true; }
+  else $("o-zipbox").checked = SIZES[currentSize].zip;
+}));
 $("o-other").addEventListener("change", () => { if ($("o-other").value) { setSize($("o-other").value, true); render(); } });
 renderPhrases();
 renderSenders();

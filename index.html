@@ -866,6 +866,8 @@ async function makePdf(entries) {
   // 印刷の初期設定を「実際のサイズ（100%）」に：PrintScaling=None は「用紙に合わせて縮小しない」という PDF の指定。
   // PickTrayByPDFSize は PDF のページの大きさで給紙トレイを選ぶ指定。どちらも Acrobat Reader などは従うが、ブラウザの PDF 表示は無視することがある
   try { doc.viewerPreferences({ PrintScaling: "None", PickTrayByPDFSize: true }); } catch (_) {}
+  // 開いたときの表示倍率を100%に（"original" は OpenAction /XYZ null null 1 ＝ 等倍）。複数ページは縦に続けて表示
+  try { doc.setDisplayMode("original", "continuous"); } catch (_) {}
   pages.forEach((p, n) => {
     if (n) doc.addPage([W, H], orient);
     const c = drawPage(p, o, 300);

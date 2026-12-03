@@ -457,6 +457,31 @@ function zipItems(zip, W, o, withDigits) {
   });
   return out;
 }
+/* 氏名が長いときは2行に分ける。
+   1行のままだと字が最大の80%より小さくなるときに分ける（短い名前は今までどおり1行）。
+   分け目は、真ん中にいちばん近い空白（姓と名のあいだ、肩書きと名前のあいだ）。空白がなければ真ん中。 */
+const needsTwoLines = (name, fitFont, maxFont) => [...name].length >= 4 && fitFont < maxFont * 0.8;
+function splitName(name) {
+  const chars = [...name.trim()], mid = chars.length / 2;
+  const spaces = chars.map((c, i) => (c === " " || c === "　") ? i : -1).filter(i => i > 0);
+  const i = spaces.length ? spaces.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a) : Math.ceil(mid);
+  const skip = spaces.length ? 1 : 0;
+  return [chars.slice(0, i).join("").trim(), chars.slice(i + skip).join("").trim()];
+}
+// 横書きの氏名（1行か2行）。次の行の位置と字の大きさを返す
+function nameH(it, nm, honor, x, y, width, maxF, spread) {
+  const one = toHalfDigits(nm) + honor;
+  if (!needsTwoLines(nm, width / Math.max(ems(one), 1), maxF)) {
+    const r = hItem(one.trim() ? one : "", x, y, width, maxF, { center: true, spread, weight: 600 });
+    if (!r) return { y, font: 0 };
+    it.push(r); return { y: y + r.font * 1.6, font: r.font };
+  }
+  const [a, b] = splitName(nm), l1 = toHalfDigits(a), l2 = toHalfDigits(b) + honor;
+  const font = clamp(width / Math.max(ems(l1), ems(l2)), 2.2, maxF * 0.85);
+  it.push({ t: "h", text: l1, x, y, font, gap: 0, width, center: true, weight: 600 });
+  it.push({ t: "h", text: l2, x, y: y + font * 1.35, font, gap: 0, width, center: true, weight: 600 });
+  return { y: y + font * 1.35 + font * 1.6, font };
+}
 // 横書きの在中表記。枠の余白は字の大きさに比例（左右0.7字・上下0.5字）
 function zaichuH(it, text, o, maxFont, maxW, { left, right, centerX, top, bottom }) {
   const z = hItem(text, 0, 0, maxW, maxFont, { weight: 500, color: o.zred ? RED : undefined });
@@ -509,7 +534,17 @@ function layoutFront(e, snd, o) {
       const nameX = (e.company || e.dept) ? W * 0.47 : W * 0.5;
       const nTop = top + 8 * sy;
       const nEnd = senderFront ? H * 0.62 : bottom;
-      it.push(vItem(v(name) + honor, nameX, nTop, nEnd - nTop, 12 * f, { spread: 0.4, weight: 600 }));
+      const L = nEnd - nTop, maxF = 12 * f, one = v(name) + honor;
+      if (!needsTwoLines(name, L / [...one].length, maxF)) {
+        it.push(vItem(one, nameX, nTop, L, maxF, { spread: 0.4, weight: 600 }));
+      } else {
+        // 2列に分ける。右の列が前半、左の列が後半＋敬称。左の列は1.5字ぶん下げて書き始める
+        const [a, b] = splitName(name), l1 = v(a), l2 = v(b) + honor, stagger = 1.5;
+        const font = clamp(Math.min(L / [...l1].length, L / ([...l2].length + stagger)) / 1.1, 2.2, maxF * 0.85);
+        const gap = font * 0.1, colGap = font * 1.45;
+        it.push({ t: "v", text: l1, x: nameX + colGap / 2, y: nTop, font, gap, weight: 600 });
+        it.push({ t: "v", text: l2, x: nameX - colGap / 2, y: nTop + font * stagger, font, gap, weight: 600 });
+      }
     }
     // 在中：左端に縦書き。字間は字の1割、枠の余白は左右0.5字・上下0.7字
     if (zt) {
@@ -544,8 +579,11 @@ function layoutFront(e, snd, o) {
     row(e.addr1, 0, 5.2 * f);
     row(e.addr2, 5.2 * f, 5.2 * f);
     if (e.company || e.dept) { y += 1.5 * f; row(e.company, 0, 5 * f); row(e.dept, 0, 4.6 * f); }
-    const name = (e.name || "").trim() + honor;
-    if (name.trim()) { y += 3.5 * f; row(name, 0, 8 * f, { center: true, spread: 0.3, weight: 600 }); }
+    if (((e.name || "").trim() + honor).trim()) {
+      y += 3.5 * f;
+      const r = nameH(it, (e.name || "").trim(), honor, x0, y, iw, 8 * f, 0.3);
+      y = r.y; last = r.font;
+    }
     const lBottom = y - last * 0.6 + pad;
     if (o.labelbox) it.push({ t: "rect", x: lx, y: ly, w: lw, h: lBottom - ly, color: "#111", lw: 0.3, r: 2.5 * f });
     if (zt) zaichuH(it, zt, o, 4.6 * f, lw * 0.9, { centerX: W / 2, top: lBottom + 10 * sy });
@@ -566,8 +604,7 @@ function layoutFront(e, snd, o) {
     y += 1.5 * f;
     row(e.company, aFont * 2, 4.6 * f);
     row(e.dept, aFont * 2, 4.2 * f);
-    const name = (e.name || "").trim() + honor;
-    it.push(hItem(name, W * 0.15, Math.max(y + 4 * f, H * 0.58), W * 0.70, 9 * f, { center: true, spread: 0.4, weight: 600 }));
+    nameH(it, (e.name || "").trim(), honor, W * 0.15, Math.max(y + 4 * f, H * 0.58), W * 0.70, 9 * f, 0.4);
     // 在中：右下に（左下は差出人の場所）
     if (zt) zaichuH(it, zt, o, 4.6 * f, W * 0.40, { right: W * 0.94, bottom: H - 10 * f });
     if (senderFront) {

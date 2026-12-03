@@ -105,6 +105,10 @@ button:disabled { opacity: .45; cursor: default; }
 .book-item .who span { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .book-item .acts { display: flex; gap: 4px; }
 .book-item.confirming { outline: 1px solid var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; background: var(--field); border: 1px solid var(--line); border-radius: 999px; font-size: 12px; max-width: 100%; }
+.chip-x { border: 0; background: transparent; padding: 0 6px; font-size: 15px; line-height: 1; color: var(--muted); }
+.chip-x:hover { color: var(--accent); }
 .empty { font-size: 13px; color: var(--muted); padding: 10px; border: 1px dashed var(--line); border-radius: 6px; }
 
 .toolbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
@@ -188,6 +192,28 @@ button:disabled { opacity: .45; cursor: default; }
         <label class="f full">氏名<input type="text" id="f-name" placeholder="姓と名のあいだは全角スペース" autocomplete="off"></label>
       </div>
       <p class="hint" id="honor-hint"></p>
+    </section>
+
+    <section>
+      <h2>在中・朱書き（左端）</h2>
+      <div class="grid">
+        <label class="f full">登録した文言から選ぶ
+          <select id="z-pick"></select>
+        </label>
+        <label class="f full">表記する文言（空欄なら印刷しません）<input type="text" id="z-text" placeholder="例：訪問看護報告書在中" autocomplete="off"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="check"><input type="checkbox" id="z-red" checked>赤で印刷</label>
+        <label class="check"><input type="checkbox" id="z-box" checked>枠で囲む</label>
+      </div>
+      <div class="btns" style="margin-top:10px">
+        <button class="small" id="z-add">この文言を登録</button>
+        <button class="small" id="z-clear">表記を消す</button>
+      </div>
+      <details style="margin-top:10px">
+        <summary>登録した文言の整理</summary>
+        <div class="chips" id="z-list"></div>
+      </details>
     </section>
 
     <section>
@@ -275,11 +301,13 @@ const SIZES = {
 /* 郵便番号枠（定形封筒の標準的な位置）
    上端から12mm・右端から8mm。枠は幅5.7×高さ8mm。
    上3桁は7mm間隔、下4桁は6.8mm間隔、全長47.7mm。 */
+const RED = "#d4161f";   // 朱書きの赤
+const Z_DEFAULT = ["訪問看護指示書依頼書在中", "訪問看護報告書在中", "訪問看護計画書在中", "請求書在中", "重要書類在中", "親展"];
 const ZIP = { top: 12, right: 8, w: 5.7, h: 8, lefts: [0, 7, 14, 21.6, 28.4, 35.2, 42], total: 47.7 };
 
 const $ = id => document.getElementById(id);
 const SENDER = ["s-zip","s-addr1","s-addr2","s-name","s-pos"];
-const OPTS = ["o-kanji","o-zipbox","o-zdx","o-zdy","o-dx","o-dy","o-test"];
+const OPTS = ["o-kanji","o-zipbox","o-zdx","o-zdy","o-dx","o-dy","o-test","z-text","z-red","z-box"];
 let currentSize = "naga3";
 
 const store = {
@@ -309,14 +337,14 @@ function vItem(text, x, y, len, maxFont, opt = {}) {
   const n = [...text].length;
   const font = clamp(len / n, 2.2, maxFont);
   const gap = opt.spread ? clamp((len - n * font) / n, 0, font * opt.spread) : 0;
-  return { t: "v", text, x, y, font, gap, weight: opt.weight || 400 };
+  return { t: "v", text, x, y, font, gap, weight: opt.weight || 400, color: opt.color };
 }
 function hItem(text, x, y, width, maxFont, opt = {}) {
   if (!text) return null;
   const e = Math.max(ems(text), 1);
   const font = clamp(width / e, 2.2, maxFont);
   const gap = opt.spread ? clamp((width - e * font) / [...text].length, 0, font * opt.spread) : 0;
-  return { t: "h", text, x, y, font, gap, width, center: !!opt.center, weight: opt.weight || 400 };
+  return { t: "h", text, x, y, font, gap, width, center: !!opt.center, weight: opt.weight || 400, color: opt.color };
 }
 function zipItems(zip, W, o, withDigits) {
   const left0 = W - ZIP.right - ZIP.total + o.zdx, top = ZIP.top + o.zdy;
@@ -369,6 +397,17 @@ function layoutFront(e, snd, o) {
       const nEnd = (snd && o.spos === "front") ? H * 0.62 : bottom;
       it.push(vItem(v(name) + honor, nameX, nTop, nEnd - nTop, 12 * f, { spread: 0.4, weight: 600 }));
     }
+    // 在中・朱書き：左端に縦書き。差出人を表面に書くときは上側へ逃がす
+    const zt = (o.ztext || "").trim();
+    if (zt) {
+      const senderFront = snd && o.spos === "front";
+      const zx = W * 0.10, zTop = senderFront ? top : H * 0.40, zEnd = senderFront ? H * 0.62 : H - 18 * sy;
+      const z = vItem(v(zt), zx, zTop, zEnd - zTop, 6.2 * f, { weight: 600, color: o.zred ? RED : undefined });
+      const n = [...z.text].length;
+      if (!senderFront) z.y = zEnd - n * z.font;      // 下にそろえる
+      it.push(z);
+      if (o.zbox) { const pad = 1.6 * f; it.push({ t: "rect", x: zx - z.font / 2 - pad, y: z.y - pad, w: z.font + pad * 2, h: n * z.font + pad * 2, color: o.zred ? RED : "#111" }); }
+    }
     if (snd && o.spos === "front") {
       const top2 = H * 0.66, bot2 = H - 16 * sy;
       it.push(vItem(v(snd.addr1), W * 0.22, top2, bot2 - top2, 3.4 * f));
@@ -390,6 +429,15 @@ function layoutFront(e, snd, o) {
     row(e.dept, aFont * 2, 4.2 * f);
     const name = (e.name || "").trim() + honor;
     it.push(hItem(name, W * 0.15, Math.max(y + 4 * f, H * 0.58), W * 0.70, 9 * f, { center: true, spread: 0.4, weight: 600 }));
+    // 在中・朱書き：横書きでは右下に（左下は差出人の場所）
+    const zt = (o.ztext || "").trim();
+    if (zt) {
+      const z = hItem(zt, 0, 0, W * 0.42, 5 * f, { weight: 600, color: o.zred ? RED : undefined });
+      const tw = ems(zt) * z.font, pad = 1.6 * f;
+      z.x = W * 0.94 - tw - pad; z.y = H - 10 * f - z.font - pad;
+      it.push(z);
+      if (o.zbox) it.push({ t: "rect", x: z.x - pad, y: z.y - pad, w: tw + pad * 2, h: z.font + pad * 2, color: o.zred ? RED : "#111" });
+    }
     if (snd && o.spos === "front") {
       let sy2 = H * 0.78;
       for (const t of [zipText(snd.zip), snd.addr1, snd.addr2, snd.name]) {
@@ -429,12 +477,13 @@ function pageHtml(p, o) {
   const parts = p.items.map(i => {
     if (i.t === "v") {
       const w = i.font * 1.3;
-      return `<div class="el v" style="left:${mm(i.x - w / 2)};top:${mm(i.y)};width:${mm(w)};font-size:${mm(i.font)};letter-spacing:${mm(i.gap)};font-weight:${i.weight}">${esc(i.text)}</div>`;
+      return `<div class="el v" style="left:${mm(i.x - w / 2)};top:${mm(i.y)};width:${mm(w)};font-size:${mm(i.font)};letter-spacing:${mm(i.gap)};font-weight:${i.weight};${i.color ? "color:" + i.color : ""}">${esc(i.text)}</div>`;
     }
     if (i.t === "h") {
       const al = i.center ? `width:${mm(i.width)};text-align:center;` : "";
-      return `<div class="el" style="left:${mm(i.x)};top:${mm(i.y)};${al}font-size:${mm(i.font)};letter-spacing:${mm(i.gap)};font-weight:${i.weight}">${esc(i.text)}</div>`;
+      return `<div class="el" style="left:${mm(i.x)};top:${mm(i.y)};${al}font-size:${mm(i.font)};letter-spacing:${mm(i.gap)};font-weight:${i.weight};${i.color ? "color:" + i.color : ""}">${esc(i.text)}</div>`;
     }
+    if (i.t === "rect") return `<div class="el" style="left:${mm(i.x)};top:${mm(i.y)};width:${mm(i.w)};height:${mm(i.h)};border:0.4mm solid ${i.color}"></div>`;
     if (i.t === "box") return `<div class="zipbox" style="left:${mm(i.x)};top:${mm(i.y)};width:${mm(i.w)};height:${mm(i.h)}"></div>`;
     if (i.t === "digit") return `<div class="zipdigit" style="left:${mm(i.x)};top:${mm(i.y)};width:${mm(i.w)};font-size:${mm(i.font)}">${i.ch}</div>`;
     if (i.t === "fold") return `<div class="fold guide" style="top:${mm(i.y)}"></div>`;
@@ -456,6 +505,8 @@ function drawPage(p, o, dpi) {
   g.fillStyle = "#111"; g.textBaseline = "middle";
   const MIN = `"Noto Serif JP", "Yu Mincho", serif`;
   for (const i of p.items) {
+    g.fillStyle = i.color || "#111";
+    if (i.t === "rect") { g.strokeStyle = i.color; g.lineWidth = 0.4 * k; g.strokeRect(i.x * k, i.y * k, i.w * k, i.h * k); continue; }
     if (i.t === "v") {
       g.font = `${i.weight} ${i.font * k}px ${MIN}`; g.textAlign = "center";
       let cy = i.y + i.font / 2;
@@ -500,6 +551,7 @@ function readOpts() {
   return {
     size: currentSize, mode: document.querySelector('input[name="o-mode"]:checked').value,
     kanji: val("o-kanji"), zipbox: val("o-zipbox"), test: val("o-test"), spos: val("s-pos"),
+    ztext: val("z-text"), zred: val("z-red"), zbox: val("z-box"),
     zdx: +val("o-zdx") || 0, zdy: +val("o-zdy") || 0, dx: +val("o-dx") || 0, dy: +val("o-dy") || 0,
   };
 }
@@ -672,6 +724,35 @@ $("b-pdf").onclick = () => { const e = readEntry(); exportPdf([e], (e.name || e.
 $("b-pdf-sel").onclick = () => exportPdf([...selected].sort((a, b) => a - b).map(i => book[i]), `${selected.size}件`);
 $("b-print").onclick = () => printEntries([readEntry()]);
 $("b-clear").onclick = () => { fillEntry({ honor: "様" }); render(); status("入力を消しました。"); };
+
+/* ───────── 在中・朱書きの文言リスト ───────── */
+let phrases = store.get("atena.zaichu", Z_DEFAULT);
+function renderPhrases() {
+  $("z-pick").innerHTML = `<option value="">— 登録した文言を選ぶ（${phrases.length}件） —</option>` +
+    phrases.map((p, i) => `<option value="${i}">${esc(p)}</option>`).join("");
+  $("z-list").innerHTML = phrases.length
+    ? phrases.map((p, i) => `<span class="chip">${esc(p)}<button class="chip-x" data-zdel="${i}" aria-label="${esc(p)}を削除" title="削除">×</button></span>`).join("")
+    : `<div class="empty">登録した文言はありません。上の欄に入力して「この文言を登録」を押してください。</div>`;
+}
+$("z-pick").addEventListener("change", ev => {
+  ev.stopPropagation();
+  const i = ev.target.value; if (i === "") return;
+  $("z-text").value = phrases[+i]; ev.target.value = ""; render();
+});
+$("z-add").onclick = () => {
+  const t = $("z-text").value.trim();
+  if (!t) { status("登録する文言を「表記する文言」に入れてください。", "err"); return; }
+  if (phrases.includes(t)) { status(`「${t}」は登録済みです。`); return; }
+  phrases.push(t); store.set("atena.zaichu", phrases); renderPhrases();
+  status(`「${t}」を登録しました。`, "ok");
+};
+$("z-clear").onclick = () => { $("z-text").value = ""; render(); status("在中の表記を消しました。"); };
+$("z-list").addEventListener("click", ev => {
+  const d = ev.target.dataset.zdel; if (d == null) return;
+  const t = phrases[+d]; phrases.splice(+d, 1); store.set("atena.zaichu", phrases); renderPhrases();
+  status(`「${t}」を登録から外しました。`);
+});
+renderPhrases();
 
 /* ───────── 設定の保存と復元（このブラウザだけ） ───────── */
 function save() {

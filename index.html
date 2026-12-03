@@ -169,6 +169,10 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
 .book-item .who span { display: block; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .book-item .acts { display: flex; gap: 4px; }
 .book-item.confirming { outline: 1px solid var(--accent); }
+.book-item .who i { display: block; font-style: normal; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#book-q { height: 38px; }
+.zip-hint { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.zip-hint:empty { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 2px; padding: 3px 4px 3px 10px; background: var(--field); border: 1px solid var(--line); border-radius: 999px; font-size: 12.5px; max-width: 100%; }
 .chip-x { border: 0; background: transparent; padding: 0 6px; font-size: 15px; line-height: 1; color: var(--muted); }
@@ -259,8 +263,9 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
         <section>
           <h2>宛先</h2>
           <div class="grid">
-            <label class="f full">よく使う宛先から呼び出す
-              <select id="f-pick"></select>
+            <label class="f full">よく使う宛先から呼び出す（名前の一部で検索）
+              <input type="text" id="f-find" list="book-dl" placeholder="例：クリニック、山田" autocomplete="off">
+              <datalist id="book-dl"></datalist>
             </label>
             <label class="f">郵便番号<input type="text" id="f-zip" inputmode="numeric" placeholder="123-4567" autocomplete="off"></label>
             <label class="f">敬称
@@ -268,6 +273,7 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
                 <option>様</option><option>御中</option><option>殿</option><option>先生</option><option>行</option><option value="">（なし）</option>
               </select>
             </label>
+            <p class="hint full zip-hint" id="zip-hint" aria-live="polite"></p>
             <label class="f full">住所<input type="text" id="f-addr1" autocomplete="off"></label>
             <label class="f full">建物名・部屋番号<input type="text" id="f-addr2" autocomplete="off"></label>
             <label class="f full">会社・団体名<input type="text" id="f-company" autocomplete="off"></label>
@@ -276,7 +282,7 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
           </div>
           <p class="hint" id="honor-hint"></p>
           <div class="btns" style="margin-top:8px">
-            <button class="small" id="b-add">よく使う宛先に登録</button>
+            <button class="small" id="b-add" title="いまの在中と差出人も一緒に覚えます">よく使う宛先に登録</button>
             <button class="small" id="b-clear">入力を消す</button>
           </div>
         </section>
@@ -349,6 +355,8 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
 <dialog id="dlg-book" aria-labelledby="dlg-book-title">
   <div class="dlg">
     <div class="dlg-head"><h3 id="dlg-book-title">よく使う宛先</h3><button class="small" data-close>閉じる</button></div>
+    <input type="text" id="book-q" placeholder="名前・会社名・住所・郵便番号で絞り込み" autocomplete="off" aria-label="宛先の絞り込み">
+    <p class="hint" style="margin:0">登録した宛先には、在中の表記と差出人も一緒に記憶されます。呼び出すと3つともそろい、まとめてPDFにするときも宛先ごとの在中・差出人で作ります。</p>
     <div class="book" id="book"></div>
     <div class="btns">
       <button class="primary" id="b-pdf-sel" disabled>選んだ宛先をまとめてPDFに</button>
@@ -361,6 +369,11 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
       <div class="btns">
         <button class="small" id="b-export">ファイルに書き出す</button>
         <label class="filebtn small">ファイルから読み込む<input type="file" id="b-import" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="hint" style="margin:0"><b>Excelからまとめて登録：</b>ひな形をExcelで開いて1行に1件ずつ入力し、CSVで保存して取り込みます（「CSV UTF-8」でも普通の「CSV」でも読めます）。同じ会社名＋氏名の宛先は上書きします。</p>
+      <div class="btns">
+        <button class="small" id="b-csv-tpl">CSVのひな形を保存</button>
+        <label class="filebtn small">CSVから取り込む<input type="file" id="b-csv" accept=".csv,text/csv" hidden></label>
       </div>
     </div>
   </div>
@@ -741,8 +754,8 @@ function setSize(key, fromUser) {
   $("o-other").value = (key === "naga3" || key === "kaku2") ? "" : key;
   if (fromUser) $("o-zipbox").checked = SIZES[key].zip && document.querySelector('input[name="o-mode"]:checked').value !== "lab";
 }
-function pagesFor(e, o) {
-  const snd = readSender();
+// snd を渡さなければ、画面の差出人欄を使う
+function pagesFor(e, o, snd = readSender()) {
   const hasSnd = o.spos !== "none" && (snd.name || snd.addr1);
   const pages = [{ label: "表面", test: o.test, ...layoutFront(e, hasSnd ? snd : null, o) }];
   if (hasSnd && o.spos === "back") pages.push({ label: "裏面（差出人）", test: o.test, ...layoutBack(snd, o) });
@@ -816,10 +829,16 @@ async function saveFile(filename, data) {
   return true;
 }
 
+/* 登録した宛先に在中・差出人の記憶があればそれを、なければ画面の設定を使う */
+function pagesForEntry(e, o) {
+  const o2 = typeof e.zaichu === "string" ? { ...o, ztext: e.zaichu } : o;
+  return e.sender ? pagesFor(e, o2, e.sender) : pagesFor(e, o2);
+}
+
 /* ───────── PDF ───────── */
 async function makePdf(entries) {
   const o = readOpts();
-  const pages = entries.flatMap(e => pagesFor(e, o));
+  const pages = entries.flatMap(e => pagesForEntry(e, o));
   await ensureFonts(pages);
   const { jsPDF } = window.jspdf;
   const { W, H } = pages[0];
@@ -848,7 +867,7 @@ async function exportPdf(entries, label) {
 function printEntries(list) {
   const o = readOpts(), { W, H } = geometry(o);
   $("page-style").textContent = `@page { size: ${W}mm ${H}mm; margin: 0; }`;
-  const pages = list.flatMap(e => pagesFor(e, o));
+  const pages = list.flatMap(e => pagesForEntry(e, o));
   $("print-root").innerHTML = pages.map(p => pageHtml(p, o)).join("");
   ensureFonts(pages).then(() => window.print());
 }
@@ -858,42 +877,76 @@ window.addEventListener("afterprint", () => { $("print-root").innerHTML = ""; })
 let book = store.get("atena.book", []);
 const selected = new Set();
 let confirmDel = -1;
+// 全角・半角、大文字・小文字の違いを無視して比べるための正規化
+const norm = s => (s || "").normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+const bookTitle = b => [b.company, b.name].filter(Boolean).join(" ") || "（名前なし）";
+let bookLabels = new Map();   // 検索候補の表示名 → 番号
 function renderBook() {
   $("book-count").textContent = book.length;
-  $("f-pick").innerHTML = `<option value="">— 登録した宛先を選ぶ（${book.length}件） —</option>` +
-    book.map((b, i) => `<option value="${i}">${esc((b.company ? b.company + " " : "") + (b.name || ""))}</option>`).join("");
+  // 呼び出し欄の候補（同じ表示名があれば郵便番号を添えて区別）
+  bookLabels = new Map();
+  book.forEach((b, i) => {
+    let label = bookTitle(b);
+    if (bookLabels.has(label)) label += `（${zipText(b.zip) || i + 1}）`;
+    bookLabels.set(label, i);
+  });
+  $("book-dl").innerHTML = [...bookLabels].map(([label, i]) => `<option value="${esc(label)}">${esc(zipText(book[i].zip))} ${esc(book[i].addr1)}</option>`).join("");
+  $("f-find").placeholder = book.length ? `例：クリニック、山田（${book.length}件から検索）` : "まだ登録がありません";
+
+  const q = norm($("book-q").value);
+  const shown = book.map((b, i) => i).filter(i => !q || norm([book[i].company, book[i].dept, book[i].name, book[i].addr1, book[i].addr2, book[i].zip].join(" ")).includes(q));
   const el = $("book");
-  if (!book.length) el.innerHTML = `<div class="empty">まだありません。宛先を入力して「よく使う宛先に登録」を押すと、ここにたまります。</div>`;
-  else el.innerHTML = book.map((b, i) => `
+  if (!book.length) el.innerHTML = `<div class="empty">まだありません。宛先を入力して「よく使う宛先に登録」を押すと、ここにたまります。Excelの一覧から、下の「CSVから取り込む」でまとめて登録することもできます。</div>`;
+  else if (!shown.length) el.innerHTML = `<div class="empty">「${esc($("book-q").value)}」に当てはまる宛先はありません。</div>`;
+  else el.innerHTML = shown.map(i => {
+    const b = book[i];
+    const extra = [typeof b.zaichu === "string" ? `在中：${b.zaichu || "なし"}` : "", b.sender ? `差出人：${b.sender.name || "なし"}` : ""].filter(Boolean).join("　");
+    return `
     <div class="book-item${confirmDel === i ? " confirming" : ""}">
       <input type="checkbox" id="bk-${i}" data-i="${i}" ${selected.has(i) ? "checked" : ""} aria-label="選ぶ">
-      <label class="who" for="bk-${i}"><b>${esc([b.company, b.name].filter(Boolean).join(" ") || "（名前なし）")} ${esc(b.honor || "")}</b><span>${esc(zipText(b.zip))} ${esc(b.addr1)}</span></label>
+      <label class="who" for="bk-${i}"><b>${esc(bookTitle(b))} ${esc(b.honor || "")}</b><span>${esc(zipText(b.zip))} ${esc(b.addr1)}</span>${extra ? `<i>${esc(extra)}</i>` : ""}</label>
       <div class="acts">${confirmDel === i
         ? `<button class="small" data-del-yes="${i}">削除する</button><button class="small" data-del-no="1">やめる</button>`
         : `<button class="small" data-load="${i}">開く</button><button class="small" data-del="${i}">削除</button>`}</div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
+  $("b-sel-all").textContent = q ? `表示中の ${shown.length} 件を選ぶ` : "全部選ぶ";
+  $("b-sel-all").dataset.shown = shown.join(",");
   $("b-pdf-sel").disabled = selected.size === 0;
   $("b-pdf-sel").textContent = selected.size ? `選んだ ${selected.size} 件をまとめてPDFに` : "選んだ宛先をまとめてPDFに";
 }
+// 宛先を呼び出す：在中・差出人の記憶があれば、それもそろえる
+function loadEntry(i) {
+  const b = book[i];
+  fillEntry(b);
+  if (typeof b.zaichu === "string") $("z-text").value = b.zaichu;
+  if (b.sender) fillSender(b.sender);
+  $("zip-hint").textContent = "";
+  render();
+  const extra = [typeof b.zaichu === "string" && b.zaichu ? "在中" : "", b.sender && b.sender.name ? "差出人" : ""].filter(Boolean).join("・");
+  status(`「${bookTitle(b)}」を呼び出しました${extra ? `（${extra}も）` : ""}。`);
+}
+const fullEntry = () => ({ ...readEntry(), zaichu: val("z-text").trim(), sender: readSender() });
+$("book-q").addEventListener("input", renderBook);
+$("f-find").addEventListener("input", ev => {
+  ev.stopPropagation();
+  const i = bookLabels.get(ev.target.value);
+  if (i == null) return;
+  ev.target.value = ""; loadEntry(i);
+});
 $("book").addEventListener("change", ev => {
   const i = ev.target.dataset.i; if (i == null) return;
   ev.target.checked ? selected.add(+i) : selected.delete(+i); renderBook();
 });
 $("book").addEventListener("click", ev => {
   const d = ev.target.dataset;
-  if (d.load != null) { fillEntry(book[+d.load]); render(); $("dlg-book").close(); status("宛先を呼び出しました。"); }
+  if (d.load != null) { loadEntry(+d.load); $("dlg-book").close(); }
   if (d.del != null) { confirmDel = +d.del; renderBook(); }
   if (d.delNo != null) { confirmDel = -1; renderBook(); }
   if (d.delYes != null) { book.splice(+d.delYes, 1); confirmDel = -1; selected.clear(); store.set("atena.book", book); renderBook(); status("削除しました。"); }
 });
-$("f-pick").addEventListener("change", ev => {
-  ev.stopPropagation();
-  const i = ev.target.value; if (i === "") return;
-  fillEntry(book[+i]); ev.target.value = ""; render();
-  status(`「${book[+i].name || book[+i].company}」を呼び出しました。`);
-});
 $("b-add").onclick = () => {
-  const e = readEntry();
+  const e = fullEntry();
   if (!e.name && !e.company) { status("氏名か会社名を入れてから登録してください。", "err"); return; }
   const label = e.name || e.company;
   // 同じ相手（会社名＋氏名が同じ）がいれば上書き＝住所変更などの更新
@@ -904,10 +957,10 @@ $("b-add").onclick = () => {
     status(`「${label}」の登録内容を更新しました。`, "ok"); return;
   }
   book.push(e); store.set("atena.book", book); renderBook();
-  status(`「${label}」をよく使う宛先に登録しました。`, "ok");
+  status(`「${label}」をよく使う宛先に登録しました（在中・差出人も記憶）。`, "ok");
 };
 $("b-book").onclick = () => { confirmDel = -1; renderBook(); $("dlg-book").showModal(); };
-$("b-sel-all").onclick = () => { book.forEach((_, i) => selected.add(i)); renderBook(); };
+$("b-sel-all").onclick = () => { ($("b-sel-all").dataset.shown || "").split(",").filter(Boolean).forEach(i => selected.add(+i)); renderBook(); };
 $("b-sel-none").onclick = () => { selected.clear(); renderBook(); };
 $("b-pdf-sel").onclick = () => exportPdf([...selected].sort((a, b) => a - b).map(i => book[i]), `${selected.size}件`);
 
@@ -922,8 +975,7 @@ $("b-import").addEventListener("change", async ev => {
   if (!file) return;
   try {
     const data = JSON.parse(await file.text());
-    const KEYS = ["zip","addr1","addr2","company","dept","name","honor"];
-    const clean = b => Object.fromEntries(KEYS.map(k => [k, typeof b?.[k] === "string" ? b[k].slice(0, 200) : (k === "honor" ? "様" : "")]));
+    const clean = cleanEntry;
     let nb = 0, np = 0;
     for (const raw of Array.isArray(data.book) ? data.book : []) {
       const e = clean(raw);
@@ -945,6 +997,152 @@ $("b-import").addEventListener("change", async ev => {
     renderBook(); renderPhrases(); renderSenders();
     status(`読み込みました：宛先 ${nb} 件、文言 ${np} 件、差出人 ${ns} 件を追加（同じものは飛ばしました）。`, "ok");
   } catch { status("読み込めませんでした。このアプリで書き出した .json ファイルを選んでください。", "err"); }
+});
+
+/* 外から入ってきた宛先データを、決まった項目の文字だけに整える */
+const str = (v, n = 200) => typeof v === "string" ? v.slice(0, n) : "";
+function cleanSender(s) {
+  if (!s || typeof s !== "object") return undefined;
+  return { zip: str(s.zip), addr1: str(s.addr1), addr2: str(s.addr2), name: str(s.name) };
+}
+function cleanEntry(b) {
+  const e = Object.fromEntries(["zip","addr1","addr2","company","dept","name"].map(k => [k, str(b?.[k])]));
+  e.honor = typeof b?.honor === "string" ? b.honor.slice(0, 10) : (e.company && !e.name ? "御中" : "様");
+  if (typeof b?.zaichu === "string") e.zaichu = b.zaichu.slice(0, 60);
+  const s = cleanSender(b?.sender); if (s) e.sender = s;
+  return e;
+}
+
+/* ───────── Excel（CSV）からまとめて登録 ───────── */
+// Excelの「CSV」は Shift_JIS、「CSV UTF-8」は UTF-8。まず UTF-8 として読み、だめなら Shift_JIS で読む
+async function readTextAuto(file) {
+  const buf = await file.arrayBuffer();
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf).replace(/^﻿/, ""); }
+  catch { return new TextDecoder("shift_jis").decode(buf); }
+}
+// CSVを行と列に分ける（"…" で囲まれた中のカンマ・改行・"" にも対応）
+function parseCSV(text) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; }
+      else f += c;
+    } else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(f); rows.push(row); row = []; f = "";
+    } else f += c;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ""));
+}
+// 見出しの名前 → 項目。見出しがなければ、ひな形と同じ列の順番とみなす
+const CSV_COLS = {
+  zip: ["郵便番号", "〒", "郵便"], addr1: ["住所", "住所1", "所在地"], addr2: ["建物名", "建物", "住所2", "建物名・部屋番号"],
+  company: ["会社名", "会社・団体名", "事業所名", "医療機関名", "団体名", "施設名", "会社", "病院名"],
+  dept: ["部署・役職", "部署", "役職", "診療科", "部署名"], name: ["氏名", "名前", "宛名", "担当者", "医師名", "担当者名"],
+  honor: ["敬称"], zaichu: ["在中", "在中表記", "在中など"], sender: ["差出人"],
+};
+const CSV_ORDER = ["zip", "addr1", "addr2", "company", "dept", "name", "honor", "zaichu", "sender"];
+const CSV_HEAD = ["郵便番号", "住所", "建物名", "会社名", "部署・役職", "氏名", "敬称", "在中", "差出人"];
+$("b-csv-tpl").onclick = async () => {
+  const sample = ["896-0000", "鹿児島県〇〇市〇〇町1-2-3", "", "〇〇クリニック", "院長", "山田　太郎", "様", "訪問看護指示書依頼書在中", senders[0]?.name || ""];
+  const csv = "﻿" + [CSV_HEAD, sample].map(r => r.map(v => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(",")).join("\r\n") + "\r\n";
+  if (await saveFile("宛先一覧_ひな形.csv", csv)) status("ひな形を保存しました。2行目は記入例なので、書きかえるか消してから使ってください。", "ok");
+};
+$("b-csv").addEventListener("change", async ev => {
+  const file = ev.target.files[0]; ev.target.value = "";
+  if (!file) return;
+  try {
+    const rows = parseCSV(await readTextAuto(file));
+    if (!rows.length) { status("CSVに中身がありませんでした。", "err"); return; }
+    const head = rows[0].map(h => norm(h));
+    const map = {};
+    for (const [key, names] of Object.entries(CSV_COLS)) {
+      const idx = head.findIndex(h => names.some(n => norm(n) === h));
+      if (idx >= 0) map[key] = idx;
+    }
+    const hasHead = Object.keys(map).length >= 2;
+    if (!hasHead) CSV_ORDER.forEach((k, i) => map[k] = i);
+    let added = 0, updated = 0, skipped = 0, noSender = 0;
+    for (const r of rows.slice(hasHead ? 1 : 0)) {
+      const get = k => map[k] != null ? (r[map[k]] || "").trim() : undefined;
+      const raw = { zip: get("zip"), addr1: get("addr1"), addr2: get("addr2"), company: get("company"), dept: get("dept"), name: get("name") };
+      const h = get("honor"); if (h) raw.honor = h;
+      const z = get("zaichu"); if (z !== undefined) raw.zaichu = z;
+      const sn = get("sender");
+      if (sn !== undefined) {   // 差出人の列があるときだけ。登録した差出人の名前で指定し、空欄や見つからないときは「差出人なし」
+        const s = sn ? (senders.find(x => norm(x.name) === norm(sn)) || senders.find(x => norm(x.name).includes(norm(sn)))) : null;
+        if (sn && !s) noSender++;
+        raw.sender = s ? { ...s } : { zip: "", addr1: "", addr2: "", name: "" };
+      }
+      const e = cleanEntry(raw);
+      if (!e.name && !e.company) { skipped++; continue; }
+      const same = book.findIndex(b => norm(b.name) === norm(e.name) && norm(b.company) === norm(e.company));
+      if (same >= 0) { book[same] = e; updated++; } else { book.push(e); added++; }
+    }
+    store.set("atena.book", book); selected.clear(); renderBook();
+    status(`CSVを取り込みました：追加 ${added} 件、上書き ${updated} 件` +
+      (skipped ? `、会社名も氏名もない行 ${skipped} 件は飛ばしました` : "") +
+      (noSender ? `。差出人の名前が登録と合わない行が ${noSender} 件あり、その行は差出人なしで登録しました` : "") + "。", "ok");
+  } catch (err) { status("CSVを読み込めませんでした：" + (err.message || err), "err"); }
+});
+
+/* ───────── 郵便番号から住所 ─────────
+   郵便番号データ（japan-postal-code、MITライセンス）を、上3桁ごとのファイルで読み込む。
+   ネットに出るのは上3桁だけ（例：896）。7桁全部や氏名は送らない。 */
+const PREFS = ["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
+const zipCache = {};
+let zipQueue = Promise.resolve();
+function loadZipPrefix(p3) {
+  if (zipCache[p3]) return Promise.resolve(zipCache[p3]);
+  // データファイルは決まった名前の関数 zipdata(...) を呼ぶので、1つずつ順番に読む
+  zipQueue = zipQueue.then(() => new Promise(res => {
+    if (zipCache[p3]) return res(zipCache[p3]);
+    const s = document.createElement("script");
+    let done = false;
+    const finish = d => { if (done) return; done = true; s.remove(); if (d) zipCache[p3] = d; res(d || null); };
+    window.zipdata = d => finish(d);
+    s.onerror = () => finish(null);
+    setTimeout(() => finish(null), 8000);
+    s.src = `https://cdn.jsdelivr.net/npm/japan-postal-code@0.3.0/zipdata/zip-${p3}.js`;
+    document.head.appendChild(s);
+  }));
+  return zipQueue;
+}
+async function lookupZip(zip) {
+  const d = zipDigits(zip);
+  if (d.length !== 7) return null;
+  const data = await loadZipPrefix(d.slice(0, 3));
+  const r = data && data[d];
+  return r ? PREFS[r[0] - 1] + (r[1] || "") + (r[2] || "") : "";
+}
+let zipTimer = 0, zipFound = "";
+$("f-zip").addEventListener("input", () => { clearTimeout(zipTimer); zipTimer = setTimeout(zipCheck, 300); });
+async function zipCheck() {
+  const z = val("f-zip"), hint = $("zip-hint");
+  if (zipDigits(z).length !== 7) { hint.textContent = ""; return; }
+  hint.textContent = "郵便番号から住所を調べています…";
+  const addr = await lookupZip(z);
+  if (zipDigits(val("f-zip")) !== zipDigits(z)) return;   // 調べているあいだに書きかわった
+  if (!addr) { hint.textContent = "この郵便番号の住所は見つかりませんでした。住所は手で入力してください。"; return; }
+  zipFound = addr;
+  const cur = val("f-addr1").trim();
+  if (!cur) {
+    $("f-addr1").value = addr; render();
+    hint.textContent = "住所を入れました。番地を続けて入力してください。";
+    const a = $("f-addr1"); a.focus(); a.setSelectionRange(a.value.length, a.value.length);
+  } else if (!norm(cur).startsWith(norm(addr))) {
+    hint.innerHTML = `郵便番号の住所は「${esc(addr)}」です。<button class="small" id="zip-apply">住所欄を書きかえる</button>`;
+  } else hint.textContent = "";
+}
+$("zip-hint").addEventListener("click", ev => {
+  if (ev.target.id !== "zip-apply") return;
+  const a = $("f-addr1"); a.value = zipFound; render();
+  $("zip-hint").textContent = "住所を書きかえました。番地を続けて入力してください。";
+  a.focus(); a.setSelectionRange(a.value.length, a.value.length);
 });
 
 /* ───────── 在中などの文言 ───────── */
@@ -1054,7 +1252,7 @@ renderSenders();
 renderBook();
 restore();
 const form = document.querySelector(".form");
-const skip = t => t.name === "o-size" || ["o-other", "f-pick", "z-pick", "s-pick"].includes(t.id);
+const skip = t => t.name === "o-size" || ["o-other", "f-find", "z-pick", "s-pick", "book-q", "b-import", "b-csv"].includes(t.id);
 form.addEventListener("input", ev => { if (!skip(ev.target)) render(); });
 form.addEventListener("change", ev => { if (!skip(ev.target)) render(); });
 new ResizeObserver(fitPreviews).observe($("previews"));

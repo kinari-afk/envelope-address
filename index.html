@@ -44,7 +44,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--ui); font-size: 13px; line-height: 1.5; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--ui); font-size: 14px; line-height: 1.5; }
 
 .app { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; }
 .top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
@@ -68,19 +68,34 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--u
   .previews { min-height: 70vh; }
 }
 
-h2 { font-size: 11px; margin: 0 0 6px; color: var(--muted); letter-spacing: .12em; font-weight: 700; }
+h2 { font-size: 12px; margin: 0 0 6px; color: var(--muted); letter-spacing: .12em; font-weight: 700; }
 section { display: flex; flex-direction: column; min-width: 0; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
 .full { grid-column: 1 / -1; }
-label.f { display: flex; flex-direction: column; gap: 1px; font-size: 11px; color: var(--muted); min-width: 0; }
+label.f { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); min-width: 0; }
 input[type=text], input[type=number], select {
-  font: inherit; font-size: 13.5px; color: var(--ink); background: var(--field);
-  border: 1px solid var(--line); border-radius: 5px; padding: 4px 7px; width: 100%; min-width: 0; height: 30px;
+  font: inherit; font-size: 15.5px; color: var(--ink); background: var(--field);
+  border: 1px solid var(--line); border-radius: 5px; padding: 4px 9px; width: 100%; min-width: 0; height: 35px;
 }
+select { font-size: 14.5px; }
+/* 差出人：折りたたみ。閉じているときも、いまの差出人が見出しに出る */
+details.fold-sec { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+details.fold-sec > summary { cursor: pointer; display: flex; align-items: baseline; gap: 8px; list-style: none; min-width: 0; }
+details.fold-sec > summary::-webkit-details-marker { display: none; }
+details.fold-sec > summary::before { content: "▸"; color: var(--muted); font-size: 12px; transition: transform .15s; }
+details.fold-sec[open] > summary::before { transform: rotate(90deg); }
+details.fold-sec > summary h2 { margin: 0; }
+details.fold-sec > summary .sum-val { font-size: 13px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+details.fold-sec > summary .sum-val.none { color: var(--muted); font-weight: 400; }
+details.fold-sec[open] > summary { margin-bottom: 8px; }
+.list { display: flex; flex-direction: column; gap: 5px; }
+.list-item { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 6px 10px; background: var(--field); border-radius: 6px; }
+.list-item b { display: block; font-weight: 500; }
+.list-item span { display: block; font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 input:focus-visible, select:focus-visible, button:focus-visible, .filebtn:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .hint { font-size: 11.5px; color: var(--muted); margin: 4px 0 0; }
 .hint:empty { display: none; }
-.check { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.check { display: flex; align-items: center; gap: 6px; font-size: 13.5px; }
 .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; margin-top: 6px; }
 .seg label { padding: 5px 2px; cursor: pointer; font-size: 12.5px; text-align: center; position: relative; line-height: 1.3; }
@@ -100,7 +115,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, .filebtn:focus-
 .size-card:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .others { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 6px; white-space: nowrap; }
 .adjust { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
-.adjust label.f input { height: 28px; }
+.adjust label.f input { height: 31px; }
 
 .btns { display: flex; flex-wrap: wrap; gap: 6px; }
 button, .filebtn { font: inherit; font-size: 13px; border-radius: 6px; padding: 5px 12px; cursor: pointer; border: 1px solid var(--line); background: var(--field); color: var(--ink); line-height: 1.4; }
@@ -271,13 +286,16 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
           </div>
         </section>
 
-        <section>
-          <h2>差出人</h2>
+        <details class="fold-sec" id="s-wrap">
+          <summary><h2>差出人</h2><span class="sum-val none" id="s-summary">なし</span></summary>
           <div class="grid">
+            <label class="f full">登録した差出人から選ぶ
+              <select id="s-pick"></select>
+            </label>
             <label class="f">郵便番号<input type="text" id="s-zip" inputmode="numeric" autocomplete="off"></label>
             <label class="f">印刷する場所
               <select id="s-pos">
-                <option value="back">裏面（2枚目）</option>
+                <option value="back">裏面</option>
                 <option value="front">表面の下</option>
                 <option value="none">印刷しない</option>
               </select>
@@ -286,7 +304,12 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
             <label class="f full">建物名・部屋番号<input type="text" id="s-addr2" autocomplete="off"></label>
             <label class="f full">氏名・事業所名<input type="text" id="s-name" autocomplete="off"></label>
           </div>
-        </section>
+          <div class="btns" style="margin-top:8px">
+            <button class="small" id="s-add">差出人を登録</button>
+            <button class="small" id="s-clear">空欄にする</button>
+            <button class="small" id="s-manage">登録の整理</button>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -330,6 +353,15 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
   </div>
 </dialog>
 
+<dialog id="dlg-s" aria-labelledby="dlg-s-title">
+  <div class="dlg">
+    <div class="dlg-head"><h3 id="dlg-s-title">登録した差出人の整理</h3><button class="small" data-close>閉じる</button></div>
+    <p class="hint" style="margin:0">新しい差出人は、差出人の欄に入力して「差出人を登録」を押します。同じ名前で登録すると内容が更新されます。</p>
+    <div class="list" id="s-list"></div>
+    <p class="status status-line" aria-live="polite"></p>
+  </div>
+</dialog>
+
 <div id="print-root"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -344,6 +376,11 @@ const SIZES = {
 };
 const MODES = { v: "縦書き", lab: "ラベル風（縦封筒・横書き）", h: "横書き" };
 const RED = "#d4161f";
+const S_DEFAULT = [
+  { zip: "896-0002", addr1: "鹿児島県いちき串木野市春日町１５９番地", addr2: "", name: "訪問看護ステーションきなり" },
+  { zip: "896-0002", addr1: "鹿児島県いちき串木野市春日町１５９番地", addr2: "", name: "居宅介護支援事業所きなり" },
+  { zip: "896-0002", addr1: "鹿児島県いちき串木野市春日町１５９番地", addr2: "", name: "株式会社KINARI" },
+];
 const Z_DEFAULT = ["訪問看護指示書依頼書在中", "訪問看護報告書在中", "訪問看護計画書在中", "請求書在中", "重要書類在中", "親展"];
 
 /* 郵便番号枠（定形封筒の標準的な位置）
@@ -664,6 +701,10 @@ function render() {
   $("pv-title").textContent = `${SIZES[o.size].name}・${MODES[o.mode]}`;
   $("pv-meta").textContent = `用紙 ${W} × ${H} mm ／ ${pages.length}ページ`;
   updateHonorHint(e);
+  const sn = val("s-name").trim() || val("s-addr1").trim();
+  const sum = $("s-summary");
+  sum.textContent = !sn ? "なし（印刷しない）" : o.spos === "none" ? `${sn}（印刷しない）` : sn;
+  sum.className = "sum-val" + (!sn || o.spos === "none" ? " none" : "");
   fitPreviews();
   save();
 }
@@ -814,8 +855,8 @@ $("b-pdf-sel").onclick = () => exportPdf([...selected].sort((a, b) => a - b).map
 /* 書き出し・読み込み（別のパソコンへ移す、同僚に渡す） */
 $("b-export").onclick = async () => {
   const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const json = JSON.stringify({ app: "envelope-address", version: 1, book, phrases }, null, 2);
-  if (await saveFile(`宛名リスト_${ymd}.json`, json)) status(`宛先 ${book.length} 件と文言 ${phrases.length} 件を書き出しました。`, "ok");
+  const json = JSON.stringify({ app: "envelope-address", version: 2, book, phrases, senders }, null, 2);
+  if (await saveFile(`宛名リスト_${ymd}.json`, json)) status(`宛先 ${book.length} 件、文言 ${phrases.length} 件、差出人 ${senders.length} 件を書き出しました。`, "ok");
 };
 $("b-import").addEventListener("change", async ev => {
   const file = ev.target.files[0]; ev.target.value = "";
@@ -835,9 +876,15 @@ $("b-import").addEventListener("change", async ev => {
       if (typeof p !== "string" || !p.trim() || phrases.includes(p.trim())) continue;
       phrases.push(p.trim().slice(0, 60)); np++;
     }
-    store.set("atena.book", book); store.set("atena.zaichu", phrases);
-    renderBook(); renderPhrases();
-    status(`読み込みました：宛先 ${nb} 件、文言 ${np} 件を追加（同じものは飛ばしました）。`, "ok");
+    let ns = 0;
+    for (const raw of Array.isArray(data.senders) ? data.senders : []) {
+      const s = Object.fromEntries(["zip","addr1","addr2","name"].map(k => [k, typeof raw?.[k] === "string" ? raw[k].slice(0, 200) : ""]));
+      if (!s.name.trim() || senders.some(x => x.name.trim() === s.name.trim())) continue;
+      senders.push(s); ns++;
+    }
+    store.set("atena.book", book); store.set("atena.zaichu", phrases); store.set("atena.senders", senders);
+    renderBook(); renderPhrases(); renderSenders();
+    status(`読み込みました：宛先 ${nb} 件、文言 ${np} 件、差出人 ${ns} 件を追加（同じものは飛ばしました）。`, "ok");
   } catch { status("読み込めませんでした。このアプリで書き出した .json ファイルを選んでください。", "err"); }
 });
 
@@ -869,6 +916,42 @@ $("z-list").addEventListener("click", ev => {
   const t = phrases[+d]; phrases.splice(+d, 1); store.set("atena.zaichu", phrases); renderPhrases();
   status(`「${t}」を登録から外しました。`);
 });
+/* ───────── 差出人 ───────── */
+let senders = store.get("atena.senders", S_DEFAULT);
+function fillSender(s) { for (const k of ["zip","addr1","addr2","name"]) $("s-" + k).value = s[k] || ""; }
+function renderSenders() {
+  $("s-pick").innerHTML = `<option value="">— 登録した差出人を選ぶ（${senders.length}件） —</option>` +
+    senders.map((s, i) => `<option value="${i}">${esc(s.name || s.addr1)}</option>`).join("");
+  $("s-list").innerHTML = senders.length
+    ? senders.map((s, i) => `<div class="list-item"><div><b>${esc(s.name || "（名前なし）")}</b><span>${esc(zipText(s.zip))} ${esc(s.addr1)} ${esc(s.addr2 || "")}</span></div><button class="small" data-sdel="${i}">削除</button></div>`).join("")
+    : `<div class="empty">登録した差出人はありません。</div>`;
+}
+$("s-pick").addEventListener("change", ev => {
+  ev.stopPropagation();
+  const i = ev.target.value; if (i === "") return;
+  fillSender(senders[+i]); ev.target.value = ""; render();
+  status(`差出人を「${senders[+i].name}」にしました。`);
+});
+$("s-add").onclick = () => {
+  const s = readSender();
+  if (!s.name.trim()) { status("差出人の「氏名・事業所名」を入れてから登録してください。", "err"); return; }
+  const same = senders.findIndex(x => (x.name || "").trim() === s.name.trim());
+  if (same >= 0) {
+    if (JSON.stringify(senders[same]) === JSON.stringify(s)) { status(`「${s.name}」は登録済みです。`); return; }
+    senders[same] = s; store.set("atena.senders", senders); renderSenders();
+    status(`差出人「${s.name}」の登録内容を更新しました。`, "ok"); return;
+  }
+  senders.push(s); store.set("atena.senders", senders); renderSenders();
+  status(`差出人「${s.name}」を登録しました。`, "ok");
+};
+$("s-clear").onclick = () => { fillSender({}); render(); status("差出人を空欄にしました。"); };
+$("s-manage").onclick = () => { renderSenders(); $("dlg-s").showModal(); };
+$("s-list").addEventListener("click", ev => {
+  const d = ev.target.dataset.sdel; if (d == null) return;
+  const n = senders[+d].name; senders.splice(+d, 1); store.set("atena.senders", senders); renderSenders();
+  status(`差出人「${n}」を登録から外しました。`);
+});
+
 document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 
 /* ───────── その他のボタン ───────── */
@@ -877,21 +960,20 @@ $("b-print").onclick = () => printEntries([readEntry()]);
 $("b-clear").onclick = () => { fillEntry({ honor: "様" }); render(); status("入力を消しました。"); };
 
 /* ───────── 設定の保存と復元（このブラウザだけ） ───────── */
+// 差出人の中身は保存しない（開くたびに空欄から。登録した差出人から選ぶ）。印刷する場所だけ覚える
+const KEEP = ["s-pos", ...OPTS];
 function save() {
   const s = { size: currentSize, mode: readOpts().mode };
-  [...SENDER, ...OPTS].forEach(id => s[id] = val(id));
+  KEEP.forEach(id => s[id] = val(id));
   store.set("atena.settings", s);
   store.set("atena.draft", readEntry());
 }
 function restore() {
   const s = store.get("atena.settings", null);
   if (s) {
-    [...SENDER, ...OPTS].forEach(id => { if (s[id] === undefined) return; const el = $(id); el.type === "checkbox" ? el.checked = s[id] : el.value = s[id]; });
+    KEEP.forEach(id => { if (s[id] === undefined) return; const el = $(id); el.type === "checkbox" ? el.checked = s[id] : el.value = s[id]; });
     const m = document.querySelector(`input[name="o-mode"][value="${MODES[s.mode] ? s.mode : "v"}"]`); if (m) m.checked = true;
     if (SIZES[s.size]) setSize(s.size, false);
-  } else {
-    // 初回だけ入力例（架空の住所）を入れておく
-    $("s-zip").value = "765-4321"; $("s-addr1").value = "大阪府ひかり市あおば台4-5-6"; $("s-name").value = "鈴木　花子";
   }
   fillEntry(store.get("atena.draft", {
     zip: "123-4567", addr1: "東京都みどり区さくら町1-2-3", addr2: "さくらビル5階",
@@ -903,10 +985,11 @@ function restore() {
 document.querySelectorAll('input[name="o-size"]').forEach(r => r.addEventListener("change", () => { setSize(r.value, true); render(); }));
 $("o-other").addEventListener("change", () => { if ($("o-other").value) { setSize($("o-other").value, true); render(); } });
 renderPhrases();
+renderSenders();
 renderBook();
 restore();
 const form = document.querySelector(".form");
-const skip = t => t.name === "o-size" || t.id === "o-other" || t.id === "f-pick" || t.id === "z-pick";
+const skip = t => t.name === "o-size" || ["o-other", "f-pick", "z-pick", "s-pick"].includes(t.id);
 form.addEventListener("input", ev => { if (!skip(ev.target)) render(); });
 form.addEventListener("change", ev => { if (!skip(ev.target)) render(); });
 new ResizeObserver(fitPreviews).observe($("previews"));

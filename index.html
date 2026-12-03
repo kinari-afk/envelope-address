@@ -514,7 +514,7 @@ function layoutFront(e, snd, o) {
     // 在中：左端に縦書き。字間は字の1割、枠の余白は左右0.5字・上下0.7字
     if (zt) {
       const text = v(zt), n = [...text].length;
-      const zx = W * 0.10, zTop = senderFront ? top : H * 0.40, zEnd = senderFront ? H * 0.62 : H - 18 * sy;
+      const zx = W * 0.10, zTop = senderFront ? top : H * 0.40, zEnd = senderFront ? H * 0.62 : H - 38 * sy;   // 下端から約38mm（長３）の位置に下をそろえる
       const font = clamp((zEnd - zTop) / (n * 1.1 + 1.4), 2.2, 5.4 * f);
       const gap = font * 0.1, L = n * font + (n - 1) * gap, padX = font * 0.5, padY = font * 0.7;
       const zy = senderFront ? zTop + padY : zEnd - padY - L;

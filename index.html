@@ -53,15 +53,24 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--u
 .top .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
 .top .status { margin: 0 0 0 4px; }
 
-.work { display: grid; grid-template-columns: minmax(0, 880px) minmax(0, 1fr); min-height: 0; }
-.form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; align-content: start; overflow: auto;
-  background: var(--panel); border-right: 1px solid var(--line);
+/* 入力とプレビューの境目（つまみ）をドラッグして幅を変えられる。入力側を狭めると、列が2列・1列に組み替わる */
+.work { display: grid; grid-template-columns: minmax(0, var(--form-w, 880px)) 12px minmax(0, 1fr); min-height: 0; }
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px 18px; align-content: start; overflow: auto;
+  background: var(--panel);
   padding-block: 12px 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: 18px; }
 .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0;
   padding-block: 12px; padding-left: 20px; padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.splitter { position: relative; cursor: col-resize; touch-action: none; background: var(--bg);
+  border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
+.splitter::after { content: ""; position: absolute; top: 50%; left: 50%; width: 4px; height: 44px; border-radius: 2px;
+  background: var(--muted); opacity: .55; transform: translate(-50%, -50%); }
+.splitter:hover, .splitter.dragging, .splitter:focus-visible { background: var(--line); outline: none; }
+.splitter:hover::after, .splitter.dragging::after, .splitter:focus-visible::after { background: var(--accent); opacity: 1; }
+body.resizing { cursor: col-resize; user-select: none; }
 @media (max-width: 1180px), (max-height: 560px) {
   .app { height: auto; }
+  .splitter { display: none; }
   .work { grid-template-columns: 1fr; }
   .form { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); border-right: 0; border-bottom: 1px solid var(--line); padding-right: max(16px, env(safe-area-inset-right, 0px)); gap: 14px 18px; }
   .stage { padding-left: max(16px, env(safe-area-inset-left, 0px)); }
@@ -320,6 +329,9 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
       </div>
     </div>
 
+    <div class="splitter" id="splitter" role="separator" aria-orientation="vertical" aria-label="入力とプレビューの幅" tabindex="0"
+         title="ドラッグで幅を変更（ダブルクリックで元の幅に戻す）"></div>
+
     <main class="stage">
       <div class="toolbar">
         <strong id="pv-title"></strong>
@@ -520,7 +532,7 @@ function layoutFront(e, snd, o) {
     // ラベル風：縦長の封筒に、宛名ラベルを1枚貼ったような横書きのまとまり
     const f = clamp(W / 120, 0.75, 1.6), sy = H / 235;
     const lx = W * 0.08, lw = W * 0.84;
-    const ly = Math.max(H * 0.19, useBox ? ZIP.top + ZIP.h + 12 * sy : 0);   // 長3で上から約45mm
+    const ly = Math.max(H * 0.19 + 10 * sy, useBox ? ZIP.top + ZIP.h + 12 * sy : 0);   // 長3で上から約55mm（角2は同じ比率）
     const pad = 5.5 * f, x0 = lx + pad, iw = lw - pad * 2;
     let y = ly + pad, last = 0;
     const row = (t, indent, mf, opt) => {
@@ -1006,6 +1018,41 @@ const skip = t => t.name === "o-size" || ["o-other", "f-pick", "z-pick", "s-pick
 form.addEventListener("input", ev => { if (!skip(ev.target)) render(); });
 form.addEventListener("change", ev => { if (!skip(ev.target)) render(); });
 new ResizeObserver(fitPreviews).observe($("previews"));
+
+/* ───────── 入力とプレビューの境目を動かす ───────── */
+const work = document.querySelector(".work"), splitter = $("splitter");
+const FORM_DEFAULT = 880, FORM_MIN = 300, STAGE_MIN = 280;
+let formW = store.get("atena.formW", FORM_DEFAULT);
+function setFormW(px) {
+  const max = Math.max(FORM_MIN, work.clientWidth - STAGE_MIN - 12);
+  formW = Math.round(clamp(px, FORM_MIN, max));
+  work.style.setProperty("--form-w", formW + "px");
+  splitter.setAttribute("aria-valuenow", formW);
+}
+splitter.addEventListener("pointerdown", ev => {
+  ev.preventDefault();
+  splitter.setPointerCapture(ev.pointerId);
+  splitter.classList.add("dragging"); document.body.classList.add("resizing");
+  const startX = ev.clientX, startW = document.querySelector(".form").getBoundingClientRect().width;
+  const move = e => setFormW(startW + e.clientX - startX);
+  const up = () => {
+    splitter.classList.remove("dragging"); document.body.classList.remove("resizing");
+    splitter.removeEventListener("pointermove", move); splitter.removeEventListener("pointerup", up); splitter.removeEventListener("pointercancel", up);
+    store.set("atena.formW", formW);
+  };
+  splitter.addEventListener("pointermove", move);
+  splitter.addEventListener("pointerup", up);
+  splitter.addEventListener("pointercancel", up);
+});
+splitter.addEventListener("keydown", ev => {   // キーボードでも動かせる：← → で24px、Shift併用で80px
+  const step = ev.shiftKey ? 80 : 24;
+  const next = { ArrowLeft: formW - step, ArrowRight: formW + step, Home: FORM_MIN, End: 99999 }[ev.key];
+  if (next == null) return;
+  ev.preventDefault(); setFormW(next); store.set("atena.formW", formW);
+});
+splitter.addEventListener("dblclick", () => { setFormW(FORM_DEFAULT); store.set("atena.formW", formW); status("入力欄の幅を元に戻しました。"); });
+window.addEventListener("resize", () => setFormW(formW));
+setFormW(formW);
 if (document.fonts) document.fonts.ready.then(fitPreviews);
 render();
 

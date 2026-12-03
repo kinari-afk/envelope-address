@@ -26,6 +26,7 @@
   --accent: #c8102e;      /* 郵便番号枠の赤 */
   --accent-ink: #ffffff;
   --ok: #1d7a46;
+  --warn-bg: #fff4d6; --warn-ink: #7a4b00; --warn-line: #e2b04a;
   --paper: #fffdf8;       /* 封筒の紙（プレビュー専用） */
   --sumi: #111111;        /* 墨 */
   --ui: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
@@ -35,12 +36,14 @@
   :root:not([data-theme="light"]) {
     --bg: #16191d; --panel: #1f2328; --field: #272c32; --ink: #e8ebee; --muted: #9aa3ad;
     --line: #363c44; --accent: #ff5a6e; --accent-ink: #1a0005; --ok: #5fd08f;
+    --warn-bg: #3a2c0c; --warn-ink: #f3cf7a; --warn-line: #8a6a24;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #16191d; --panel: #1f2328; --field: #272c32; --ink: #e8ebee; --muted: #9aa3ad;
   --line: #363c44; --accent: #ff5a6e; --accent-ink: #1a0005; --ok: #5fd08f;
+  --warn-bg: #3a2c0c; --warn-ink: #f3cf7a; --warn-line: #8a6a24;
   color-scheme: dark;
 }
 
@@ -54,7 +57,21 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--u
   padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .top h1 { font-size: 17px; margin: 0; letter-spacing: .04em; white-space: nowrap; }
 .top .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
-.top .status { margin: 0 0 0 4px; }
+.top .status { margin: 0 0 0 4px; flex: 1 1 220px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.4; }
+.top-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+/* オンオフのスイッチ（入力のヒント） */
+.switch { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; user-select: none; position: relative; }
+.switch input { position: absolute; opacity: 0; pointer-events: none; }
+.switch .sw { width: 36px; height: 20px; border-radius: 999px; background: var(--line); position: relative; transition: background .15s; flex: none; }
+.switch .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .15s; }
+.switch input:checked + .sw { background: var(--ok); }
+.switch input:checked + .sw::after { transform: translateX(16px); }
+.switch input:focus-visible + .sw { outline: 2px solid var(--accent); outline-offset: 2px; }
+button.warn { background: var(--warn-bg); color: var(--warn-ink); border-color: var(--warn-line); font-weight: 700; }
+/* 入力欄のヒント（ポップアップ） */
+.tip { position: fixed; z-index: 50; max-width: 330px; padding: 8px 12px; border-radius: 8px; background: var(--ink); color: var(--panel);
+  font-size: 12.5px; line-height: 1.6; box-shadow: 0 6px 20px rgba(0,0,0,.25); pointer-events: none; }
+.tip b { color: inherit; }
 
 /* 入力とプレビューの境目（つまみ）をドラッグして幅を変えられる。入力側を狭めると、列が2列・1列に組み替わる */
 .work { display: grid; grid-template-columns: minmax(0, var(--form-w, 880px)) 12px minmax(0, 1fr); min-height: 0; }
@@ -179,6 +196,31 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
 .chip-x:hover { color: var(--accent); }
 .q-item { grid-template-columns: 1.6em 1fr auto; }
 .q-no { font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.tag { display: inline-block; font-size: 11px; font-weight: 400; padding: 0 6px; margin-left: 6px; border-radius: 4px; background: var(--line); vertical-align: 1px; }
+.tag.ret { background: var(--warn-bg); color: var(--warn-ink); }
+.log-item { grid-template-columns: 1fr auto; }
+.log-item .who { cursor: default; }
+.log-head { display: flex; gap: 10px; align-items: center; }
+.log-head input[type=text] { flex: 1; height: 38px; }
+dialog.wide { width: min(900px, calc(100vw - 32px)); }
+.mini { position: relative; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.14), 0 6px 16px rgba(0,0,0,.10); border-radius: 2px; flex: none; }
+.mini .sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px; align-items: start; }
+.pv-side { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; background: var(--bg); border-radius: 8px; min-width: 180px; }
+.pv-side .hint { margin: 0; text-align: center; }
+.lb-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; }
+.lb-fields input { height: 34px; font-size: 15px; }
+.radios { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.linkish { border: 0; background: none; padding: 0; color: var(--accent); text-decoration: underline; font-size: inherit; cursor: pointer; }
+/* 使い方説明書 */
+.manual { overflow: auto; max-height: calc(100vh - 170px); font-size: 13.5px; line-height: 1.75; padding-right: 8px; }
+.manual h4 { margin: 18px 0 4px; font-size: 15px; padding-bottom: 3px; border-bottom: 1px solid var(--line); }
+.manual h4:first-of-type { margin-top: 6px; }
+.manual ol, .manual ul { margin: 2px 0; padding-left: 1.5em; }
+.manual p { margin: 4px 0; }
+.manual .toc { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; }
+.manual a { color: var(--accent); }
+.manual .note { background: var(--field); border-radius: 6px; padding: 6px 10px; margin: 6px 0; }
 .empty { font-size: 12.5px; color: var(--muted); padding: 10px; border: 1px dashed var(--line); border-radius: 6px; }
 
 /* ── 封筒そのもの（mm 単位で絶対配置） ── */
@@ -211,7 +253,13 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
       <button id="b-q-add" title="いま画面にある宛名（在中・差出人も）を、まとめて印刷するリストに入れます">＋印刷リストに追加</button>
       <button id="b-queue">印刷リスト<span class="count" id="q-count">0</span></button>
       <button id="b-book">よく使う宛先<span class="count" id="book-count">0</span></button>
+      <button id="b-log">送付記録</button>
+      <button class="warn" id="b-backup" hidden title="登録した宛先を、ファイルに書き出して保管しておきましょう">バックアップのおすすめ</button>
       <p class="status status-line" role="status" aria-live="polite"></p>
+    </div>
+    <div class="top-right">
+      <label class="switch" title="入力欄にマウスを乗せたりクリックしたりすると、説明が出ます"><input type="checkbox" id="o-tips" role="switch"><span class="sw"></span>入力のヒント</label>
+      <button id="b-help">使い方</button>
     </div>
   </header>
 
@@ -283,6 +331,13 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
             <label class="f full">会社・団体名<input type="text" id="f-company" autocomplete="off"></label>
             <label class="f full">部署・役職<input type="text" id="f-dept" autocomplete="off"></label>
             <label class="f full">氏名<input type="text" id="f-name" placeholder="姓と名のあいだは全角スペース" autocomplete="off"></label>
+            <label class="f">文字の大きさ
+              <select id="f-scale">
+                <option value="0.85">小さめ</option><option value="0.92">少し小さめ</option><option value="1" selected>標準</option>
+                <option value="1.08">少し大きめ</option><option value="1.15">大きめ</option><option value="1.25">かなり大きめ</option>
+              </select>
+            </label>
+            <p class="hint" style="align-self:end;margin:0 0 4px">宛先ごとに覚えます。長い住所や氏名は、はみ出さないよう自動で小さくなります。</p>
           </div>
           <p class="hint" id="honor-hint"></p>
           <div class="btns" style="margin-top:8px">
@@ -339,6 +394,12 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
           </div>
           </div>
         </details>
+
+        <section>
+          <h2>返信用封筒</h2>
+          <div class="btns"><button class="small" id="r-open">返信用封筒をつくる…</button></div>
+          <p class="hint">差出人（事業所）あての封筒を、敬称「行」で作り、送る封筒と一緒に印刷リストに入れます。</p>
+        </section>
       </div>
     </div>
 
@@ -371,6 +432,7 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
     <p class="status status-line" aria-live="polite"></p>
     <div class="dlg-foot">
       <p class="hint" style="margin:0">宛先と文言は、このパソコンのこのブラウザの中にだけ保存されます。別のパソコンへ移すときや同僚に渡すときは、ファイルに書き出して、相手の画面で読み込みます。</p>
+      <p class="hint" style="margin:0" id="backup-info"></p>
       <div class="btns">
         <button class="small" id="b-export">ファイルに書き出す</button>
         <label class="filebtn small">ファイルから読み込む<input type="file" id="b-import" accept=".json,application/json" hidden></label>
@@ -392,11 +454,195 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
     <div class="btns">
       <button class="primary" id="q-pdf" disabled>まとめてPDFに</button>
       <button id="q-print" hidden disabled>まとめて直接印刷</button>
+      <button class="small" id="q-label" disabled>ラベルシートに印刷…</button>
       <button class="small" id="q-clear" disabled>全部外す</button>
+    </div>
+    <p class="hint" style="margin:0">大きさの違う封筒（返信用を長形4号にした、など）が混ざっているときは、大きさごとに別のPDFになります。</p>
+    <p class="status status-line" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<dialog id="dlg-r" aria-labelledby="dlg-r-title">
+  <div class="dlg">
+    <div class="dlg-head"><h3 id="dlg-r-title">返信用封筒をつくる</h3><button class="small" data-close>閉じる</button></div>
+    <div class="two">
+      <div class="grid">
+        <label class="f full">返信先（封筒の宛先になる事業所）<select id="r-to"></select></label>
+        <label class="f">敬称
+          <select id="r-honor"><option>行</option><option>宛</option></select>
+        </label>
+        <label class="f">封筒の大きさ
+          <select id="r-size">
+            <option value="">送る封筒と同じ</option>
+            <option value="naga3">長形3号</option><option value="naga4">長形4号</option><option value="kaku2">角形2号</option>
+          </select>
+        </label>
+        <label class="f full">在中の表記（空欄なら印刷しない）<input type="text" id="r-z" list="r-z-dl" autocomplete="off" placeholder="例：訪問看護指示書在中"><datalist id="r-z-dl"></datalist></label>
+        <label class="check full" style="margin-top:4px"><input type="checkbox" id="r-with" checked><span id="r-with-lab">送る封筒も一緒に入れる</span></label>
+        <p class="hint full" style="margin:0">敬称は「行」が一般的です。受け取った方が「行」を消して「様」「御中」に書き直して返送します。返信用封筒は送付記録には残しません。</p>
+      </div>
+      <div class="pv-side"><div class="mini" id="r-pv"></div><p class="hint">返信用封筒の表面</p></div>
+    </div>
+    <div class="btns">
+      <button class="primary" id="r-q">印刷リストに追加</button>
+      <button class="small" id="r-show" title="返信用封筒を入力画面に出します（いま入力中の宛名は置きかわります）">入力画面に出す</button>
     </div>
     <p class="status status-line" aria-live="polite"></p>
   </div>
 </dialog>
+
+<dialog id="dlg-lb" class="wide" aria-labelledby="dlg-lb-title">
+  <div class="dlg">
+    <div class="dlg-head"><h3 id="dlg-lb-title">A4ラベルシートに印刷</h3><button class="small" data-close>閉じる</button></div>
+    <div class="two">
+      <div class="dlg">
+        <div class="radios" role="radiogroup" aria-label="印刷する宛名">
+          <label class="check"><input type="radio" name="lb-src" value="queue" checked><span id="lb-src-q">印刷リストの宛名</span></label>
+          <label class="check"><input type="radio" name="lb-src" value="cur">いま画面の宛名（1件）</label>
+        </div>
+        <label class="f">ラベル用紙の種類
+          <select id="lb-preset"></select>
+        </label>
+        <div class="lb-fields">
+          <label class="f">列（横の数）<input type="number" id="lb-cols" min="1" max="6" step="1"></label>
+          <label class="f">段（縦の数）<input type="number" id="lb-rows" min="1" max="15" step="1"></label>
+          <label class="f">ラベルの幅 mm<input type="number" id="lb-w" step="0.1"></label>
+          <label class="f">ラベルの高さ mm<input type="number" id="lb-h" step="0.1"></label>
+          <label class="f">上の余白 mm<input type="number" id="lb-top" step="0.1"></label>
+          <label class="f">左の余白 mm<input type="number" id="lb-left" step="0.1"></label>
+          <label class="f">横の間隔 mm<input type="number" id="lb-gx" step="0.1"></label>
+          <label class="f">縦の間隔 mm<input type="number" id="lb-gy" step="0.1"></label>
+          <label class="f">何枚目から使う<input type="number" id="lb-start" min="1" step="1" value="1"></label>
+          <label class="f">位置 左右 mm<input type="number" id="lb-dx" step="0.5" value="0"></label>
+          <label class="f">位置 上下 mm<input type="number" id="lb-dy" step="0.5" value="0"></label>
+        </div>
+        <div class="checks" style="margin-top:0">
+          <label class="check"><input type="checkbox" id="lb-zaichu">在中の表記も小さく入れる</label>
+          <label class="check"><input type="checkbox" id="lb-frame">位置確認用に枠線も印刷</label>
+        </div>
+        <p class="hint" style="margin:0">寸法は、ラベル用紙の袋や説明書に書いてあります。「何枚目から使う」は、使いかけのシートの続きから印刷するときに（左上から右へ数えます）。初めは普通紙に「枠線も印刷」で試し、ラベル用紙と重ねて確かめてください。印刷は用紙A4・倍率100%です。</p>
+      </div>
+      <div class="pv-side"><div class="mini" id="lb-pv"></div><p class="hint" id="lb-info"></p></div>
+    </div>
+    <div class="btns">
+      <button class="primary" id="lb-pdf">ラベルのPDFを作る</button>
+      <button id="lb-print" hidden>直接印刷</button>
+    </div>
+    <p class="status status-line" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<dialog id="dlg-log" class="wide" aria-labelledby="dlg-log-title">
+  <div class="dlg">
+    <div class="dlg-head"><h3 id="dlg-log-title">送付記録</h3><button class="small" data-close>閉じる</button></div>
+    <p class="hint" style="margin:0">PDFを作ったとき・直接印刷したときに、いつ・誰に・何を・どこから送ったかを残します。記録されるのは「印刷用のデータを作った日時」で、投函したかどうかまでは分かりません。試し刷り（赤枠も印刷）と返信用封筒は記録しません。記録はこのブラウザの中にだけ保存されます。</p>
+    <div class="log-head">
+      <input type="text" id="log-q" placeholder="宛先・在中・差出人・日付（例：2026/12）で絞り込み" autocomplete="off" aria-label="送付記録の絞り込み">
+      <label class="check"><input type="checkbox" id="log-on" checked>記録を残す</label>
+    </div>
+    <div class="book" id="log-list"></div>
+    <div class="btns">
+      <button class="small" id="log-csv">CSVで書き出す（Excelで開けます）</button>
+      <button class="small" id="log-clear">全部消す</button>
+    </div>
+    <p class="status status-line" aria-live="polite"></p>
+  </div>
+</dialog>
+
+<dialog id="dlg-help" class="wide" aria-labelledby="dlg-help-title">
+  <div class="dlg">
+    <div class="dlg-head"><h3 id="dlg-help-title">使い方説明書</h3><button class="small" data-close>閉じる</button></div>
+    <div class="manual" id="manual">
+      <nav class="toc" aria-label="目次">
+        <a href="#m-1">1. 封筒を1枚つくる</a><a href="#m-2">2. 印刷のしかた</a><a href="#m-3">3. よく使う宛先</a><a href="#m-4">4. 在中・差出人</a>
+        <a href="#m-5">5. まとめて印刷</a><a href="#m-6">6. 返信用封筒</a><a href="#m-7">7. ラベルシート</a><a href="#m-8">8. 送付記録</a>
+        <a href="#m-9">9. データの保存とバックアップ</a><a href="#m-10">10. 困ったとき</a>
+      </nav>
+      <p class="note">画面右上の「<b>入力のヒント</b>」をオンにすると、入力欄にマウスを乗せたときに、その欄の説明が出ます。</p>
+
+      <h4 id="m-1">1. 封筒を1枚つくる</h4>
+      <ol>
+        <li>左の列で<b>封筒</b>（長形3号・角形2号など）と<b>書き方</b>（縦書き・ラベル風・横書き）を選びます。</li>
+        <li>真ん中の列に<b>宛先</b>を入れます。郵便番号を7桁入れると、住所が自動で入ります。</li>
+        <li>右の列で、必要なら<b>在中の表記</b>と<b>差出人</b>を選びます。</li>
+        <li>右側のプレビューで確かめて、上の「<b>PDFを作成</b>」を押します。</li>
+      </ol>
+      <p>氏名が長いときは自動で2行に分かれます。字の大きさは「文字の大きさ」で宛先ごとに変えられます。</p>
+
+      <h4 id="m-2">2. 印刷のしかた</h4>
+      <ol>
+        <li>保存したPDFを <b>Adobe Acrobat Reader</b> で開きます（倍率100%で開きます）。</li>
+        <li>印刷画面で、用紙サイズを封筒（長形3号など）にします。</li>
+        <li>倍率が「<b>実際のサイズ</b>」（100%）になっているか確かめます。「用紙に合わせる」だと位置がずれます。</li>
+        <li>封筒をプリンタの手差しトレイなどにセットして印刷します。</li>
+      </ol>
+      <p>初めてのときは、左の列の「試し刷り用に赤枠も印刷」をオンにして普通紙に印刷し、封筒と重ねて透かして確かめます。ずれていたら「位置の微調整」で直します（右・下はプラス、左・上はマイナス、単位はmm）。</p>
+
+      <h4 id="m-3">3. よく使う宛先</h4>
+      <ul>
+        <li>宛先を入れて「<b>よく使う宛先に登録</b>」を押すと、そのときの<b>在中・差出人・文字の大きさ</b>も一緒に覚えます。</li>
+        <li>呼び出すときは、宛先の一番上の欄に名前の一部（例：クリニック）を入れて候補から選びます。</li>
+        <li>上の「よく使う宛先」ボタンで一覧を開くと、検索・削除・まとめてPDF・印刷リストへの追加ができます。</li>
+        <li><b>Excelからまとめて登録</b>：一覧の下の「CSVのひな形を保存」で表を作り、1行に1件ずつ入れてCSVで保存し、「CSVから取り込む」で読み込みます。同じ会社名＋氏名は上書きされます。</li>
+      </ul>
+
+      <h4 id="m-4">4. 在中・差出人</h4>
+      <ul>
+        <li><b>在中</b>：登録した文言から選ぶか、自分で入れます。「文言を登録」で一覧に加えられます。縦書きでは左端に、ラベル風では宛名の下の中央に入ります。</li>
+        <li><b>差出人</b>：最初は空欄（印刷しない）です。欄を開いて、登録した差出人から選びます。「印刷する場所」で裏面か表面の下かを選べます。</li>
+      </ul>
+
+      <h4 id="m-5">5. 宛名の違う封筒をまとめて印刷（印刷リスト）</h4>
+      <ol>
+        <li>宛名を入れる（または呼び出す）たびに「<b>＋印刷リストに追加</b>」を押します。</li>
+        <li>上の「<b>印刷リスト</b>」を開き、順番を ↑↓ で整えます。</li>
+        <li>「<b>まとめてPDFに</b>」を押すと、1ページ＝封筒1枚のPDFができます。封筒を重ねてセットすれば、1回の印刷で続けて印刷されます。</li>
+        <li>印刷が終わったら「全部外す」でリストを空にします。</li>
+      </ol>
+      <p>「よく使う宛先」の一覧でチェックを付けて「印刷リストに追加」を押すと、まとめて入れられます。封筒の大きさと書き方は、印刷するときの画面の設定を使います。</p>
+
+      <h4 id="m-6">6. 返信用封筒</h4>
+      <ol>
+        <li>送る封筒の宛先・在中・差出人を入れた状態で、右の列の「<b>返信用封筒をつくる…</b>」を押します。</li>
+        <li>返信先（自分の事業所）、敬称（「行」）、在中、封筒の大きさを確かめます。在中は「〇〇依頼書在中」なら「〇〇在中」が自動で入ります。</li>
+        <li>「<b>印刷リストに追加</b>」を押すと、送る封筒と返信用封筒が続けてリストに入ります。</li>
+      </ol>
+      <p>返信用封筒を長形4号など別の大きさにしたときは、大きさごとに別のPDFになります。</p>
+
+      <h4 id="m-7">7. A4ラベルシートに印刷</h4>
+      <ol>
+        <li>宛名を印刷リストに入れて、「印刷リスト」→「<b>ラベルシートに印刷…</b>」を押します。</li>
+        <li>ラベル用紙の種類（12面・10面など）を選びます。寸法が違うときは、袋や説明書の数字を入れます。</li>
+        <li>使いかけのシートなら「何枚目から使う」を変えます。</li>
+        <li>「ラベルのPDFを作る」で保存し、用紙A4・倍率100%で印刷します。</li>
+      </ol>
+      <p>封筒をプリンタに通さないので、封筒が詰まる・ずれる心配がありません。</p>
+
+      <h4 id="m-8">8. 送付記録</h4>
+      <p>PDFを作ったときに、日時・宛先・在中・差出人が自動で記録されます。上の「<b>送付記録</b>」で見られ、絞り込みやCSVでの書き出し（Excelで開けます）もできます。「〇〇医院に指示書の依頼を送ったか」の確認や、記録の保管に使えます。不要なら「記録を残す」をオフにします。</p>
+
+      <h4 id="m-9">9. データの保存とバックアップ</h4>
+      <ul>
+        <li>宛先・文言・差出人・送付記録は、<b>このパソコンのこのブラウザの中にだけ</b>保存されます。サーバーには送られません。</li>
+        <li>別のパソコンやブラウザでは、別々のリストになります。ブラウザの「閲覧データの削除」をすると消えます。</li>
+        <li>「よく使う宛先」の一番下の「<b>ファイルに書き出す</b>」で保存しておけば、「ファイルから読み込む」で戻したり、別のパソコンに移したりできます。</li>
+        <li>しばらく書き出していないと、上に「バックアップのおすすめ」が出ます。</li>
+        <li>書き出したファイルには個人情報が入っています。保管や受け渡しに注意してください。</li>
+        <li>郵便番号からの住所検索では、郵便番号の先頭3桁だけを外部の公開データに問い合わせます。</li>
+      </ul>
+
+      <h4 id="m-10">10. 困ったとき</h4>
+      <ul>
+        <li><b>印刷すると位置がずれる</b>：倍率が100%（実際のサイズ）か確かめます。それでもずれるときは「位置の微調整」で直します。</li>
+        <li><b>字が小さい・大きい</b>：「文字の大きさ」を変えます。長い住所は枠に収まるよう自動で小さくなります。</li>
+        <li><b>登録した宛先が消えた</b>：別のブラウザで開いていないか確かめます。書き出したファイルがあれば「ファイルから読み込む」で戻せます。</li>
+        <li><b>郵便番号で住所が出ない</b>：新しい郵便番号はデータにないことがあります。住所は手で入れてください。</li>
+      </ul>
+    </div>
+  </div>
+</dialog>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
 
 <dialog id="dlg-z" aria-labelledby="dlg-z-title">
   <div class="dlg">
@@ -447,9 +693,15 @@ const SENDER = ["s-zip","s-addr1","s-addr2","s-name","s-pos"];
 const OPTS = ["o-kanji","o-zipbox","o-labelbox","o-zdx","o-zdy","o-dx","o-dy","o-test","z-text","z-redink","z-box"];
 let currentSize = "naga3";
 
+// 宛先・文言・差出人・送付記録が変わったら「最後に変えた時刻」を残す（バックアップのおすすめに使う）
+const DATA_KEYS = new Set(["atena.book", "atena.zaichu", "atena.senders", "atena.log"]);
+let appReady = false;
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  set(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+    if (DATA_KEYS.has(k)) { try { localStorage.setItem("atena.dirty", String(Date.now())); } catch {} if (appReady) checkBackup(); }
+  },
 };
 
 /* ───────── 文字の下ごしらえ ───────── */
@@ -544,6 +796,7 @@ function layoutFront(e, snd, o) {
   const honor = e.honor ? "　" + e.honor : "";
   const zt = (o.ztext || "").trim();
   const senderFront = snd && o.spos === "front";
+  const k = clamp(e.scale || 1, 0.7, 1.4);   // 宛先ごとの「文字の大きさ」
 
   if (o.mode === "v") {
     const f = clamp(W / 120, 0.75, 1.6);    // 文字の大きさの倍率（角2は約1.6倍）
@@ -554,14 +807,14 @@ function layoutFront(e, snd, o) {
     if (!useBox && e.zip) it.push(hItem(zipText(e.zip), W * 0.60, 10 * sy, W * 0.32, 5.5 * f));
 
     // 住所は右端から。2行目は一段下げて書き始めるのが慣例
-    const aFont = 5.4 * f;
+    const aFont = 5.4 * f * k;
     it.push(vItem(v(e.addr1), W * 0.865, top, bottom - top - 40 * sy, aFont));
     it.push(vItem(v(e.addr2), W * 0.80, top + aFont * 2, bottom - top - aFont * 2 - 40 * sy, aFont));
 
     // 会社・部署は住所と氏名のあいだに、少し下げて
     const cTop = top + aFont * 3;
-    if (e.company) it.push(vItem(v(e.company), W * 0.725, cTop, bottom - cTop - 30 * sy, 5.2 * f));
-    if (e.dept) it.push(vItem(v(e.dept), W * (e.company ? 0.665 : 0.725), cTop + (e.company ? 5 * f : 0), bottom - cTop - 30 * sy, 4.6 * f));
+    if (e.company) it.push(vItem(v(e.company), W * 0.725, cTop, bottom - cTop - 30 * sy, 5.2 * f * k));
+    if (e.dept) it.push(vItem(v(e.dept), W * (e.company ? 0.665 : 0.725), cTop + (e.company ? 5 * f : 0), bottom - cTop - 30 * sy, 4.6 * f * k));
 
     // 氏名は中央に、いちばん大きく
     const name = (e.name || "").trim();
@@ -569,7 +822,7 @@ function layoutFront(e, snd, o) {
       const nameX = (e.company || e.dept) ? W * 0.47 : W * 0.5;
       const nTop = top + 8 * sy;
       const nEnd = senderFront ? H * 0.62 : bottom;
-      const L = nEnd - nTop, maxF = 12 * f, one = v(name) + honor;
+      const L = nEnd - nTop, maxF = 12 * f * k, one = v(name) + honor;
       if (!needsTwoLines(name, L / [...one].length, maxF)) {
         it.push(vItem(one, nameX, nTop, L, maxF, { spread: 0.4, weight: 600 }));
       } else {
@@ -611,12 +864,12 @@ function layoutFront(e, snd, o) {
       it.push(r); y += r.font * 1.6; last = r.font;
     };
     if (!useBox && e.zip) row(zipText(e.zip), 0, 4.6 * f);
-    row(e.addr1, 0, 5.2 * f);
-    row(e.addr2, 5.2 * f, 5.2 * f);
-    if (e.company || e.dept) { y += 1.5 * f; row(e.company, 0, 5 * f); row(e.dept, 0, 4.6 * f); }
+    row(e.addr1, 0, 5.2 * f * k);
+    row(e.addr2, 5.2 * f * k, 5.2 * f * k);
+    if (e.company || e.dept) { y += 1.5 * f; row(e.company, 0, 5 * f * k); row(e.dept, 0, 4.6 * f * k); }
     if (((e.name || "").trim() + honor).trim()) {
       y += 3.5 * f;
-      const r = nameH(it, (e.name || "").trim(), honor, x0, y, iw, 8 * f, 0.3);
+      const r = nameH(it, (e.name || "").trim(), honor, x0, y, iw, 8 * f * k, 0.3);
       y = r.y; last = r.font;
     }
     const lBottom = y - last * 0.6 + pad;
@@ -632,14 +885,14 @@ function layoutFront(e, snd, o) {
     const left = W * 0.14, width = W * 0.72;
     let y = H * 0.30;
     if (!useBox && e.zip) it.push(hItem(zipText(e.zip), left, H * 0.14, W * 0.4, 5 * f));
-    const aFont = 4.6 * f;
+    const aFont = 4.6 * f * k;
     const row = (t, indent, mf) => { if (!t) return; it.push(hItem(toHalfDigits(t), left + indent, y, width - indent, mf)); y += mf * 1.6; };
     row(e.addr1, 0, aFont);
     row(e.addr2, aFont, aFont);
     y += 1.5 * f;
-    row(e.company, aFont * 2, 4.6 * f);
-    row(e.dept, aFont * 2, 4.2 * f);
-    nameH(it, (e.name || "").trim(), honor, W * 0.15, Math.max(y + 4 * f, H * 0.58), W * 0.70, 9 * f, 0.4);
+    row(e.company, aFont * 2, 4.6 * f * k);
+    row(e.dept, aFont * 2, 4.2 * f * k);
+    nameH(it, (e.name || "").trim(), honor, W * 0.15, Math.max(y + 4 * f, H * 0.58), W * 0.70, 9 * f * k, 0.4);
     // 在中：右下に（左下は差出人の場所）
     if (zt) zaichuH(it, zt, o, 4.6 * f, W * 0.40, { right: W * 0.94, bottom: H - 10 * f });
     if (senderFront) {
@@ -680,7 +933,7 @@ function layoutBack(s, o) {
 }
 
 /* ───────── 画面用：配置データ → HTML ───────── */
-function pageHtml(p, o) {
+function pageHtml(p, o, extra = "") {
   const parts = p.items.map(i => {
     const col = i.color ? "color:" + i.color + ";" : "";
     if (i.t === "v") {
@@ -691,13 +944,13 @@ function pageHtml(p, o) {
       const al = i.center ? `width:${mm(i.width)};text-align:center;` : "";
       return `<div class="el" style="left:${mm(i.x)};top:${mm(i.y)};${al}font-size:${mm(i.font)};letter-spacing:${mm(i.gap)};font-weight:${i.weight};${col}">${esc(i.text)}</div>`;
     }
-    if (i.t === "rect") return `<div class="el" style="left:${mm(i.x)};top:${mm(i.y)};width:${mm(i.w)};height:${mm(i.h)};border:${mm(i.lw || 0.4)} solid ${i.color};border-radius:${mm(i.r || 0)}"></div>`;
+    if (i.t === "rect") return `<div class="el" style="left:${mm(i.x)};top:${mm(i.y)};width:${mm(i.w)};height:${mm(i.h)};border:${mm(i.lw || 0.4)} solid ${i.color};border-radius:${mm(i.r || 0)};${i.fill ? "background:" + i.fill : ""}"></div>`;
     if (i.t === "box") return `<div class="zipbox${p.test ? "" : " guide"}" style="left:${mm(i.x)};top:${mm(i.y)};width:${mm(i.w)};height:${mm(i.h)}"></div>`;
     if (i.t === "digit") return `<div class="zipdigit" style="left:${mm(i.x)};top:${mm(i.y)};width:${mm(i.w)};font-size:${mm(i.font)}">${i.ch}</div>`;
     if (i.t === "fold") return `<div class="fold guide" style="top:${mm(i.y)}"></div>`;
     return "";
   });
-  return `<div class="sheet" data-w="${p.W}" data-h="${p.H}" style="width:${p.W}mm;height:${p.H}mm"><div class="inner" style="transform:translate(${mm(o.dx)},${mm(o.dy)})">${parts.join("")}</div></div>`;
+  return `<div class="sheet" data-w="${p.W}" data-h="${p.H}" style="width:${p.W}mm;height:${p.H}mm;${extra}"><div class="inner" style="transform:translate(${mm(o.dx)},${mm(o.dy)})">${parts.join("")}</div></div>`;
 }
 
 /* ───────── PDF用：配置データ → canvas（300dpi） ───────── */
@@ -715,6 +968,7 @@ function drawPage(p, o, dpi) {
   for (const i of p.items) {
     g.fillStyle = i.color || "#111";
     if (i.t === "rect") {
+      if (i.fill) { g.fillStyle = i.fill; g.fillRect(i.x * k, i.y * k, i.w * k, i.h * k); }
       g.strokeStyle = i.color; g.lineWidth = (i.lw || 0.4) * k;
       if (i.r && g.roundRect) { g.beginPath(); g.roundRect(i.x * k, i.y * k, i.w * k, i.h * k, i.r * k); g.stroke(); }
       else g.strokeRect(i.x * k, i.y * k, i.w * k, i.h * k);
@@ -753,7 +1007,14 @@ async function ensureFonts(pages) {
 
 /* ───────── フォーム ───────── */
 const val = id => { const el = $(id); return el.type === "checkbox" ? el.checked : el.value; };
-const readEntry = () => ({ zip: val("f-zip"), addr1: val("f-addr1"), addr2: val("f-addr2"), company: val("f-company"), dept: val("f-dept"), name: val("f-name"), honor: val("f-honor") });
+const SCALES = [0.85, 0.92, 1, 1.08, 1.15, 1.25];
+const snapScale = v => { v = +v; return isFinite(v) && v > 0 ? SCALES.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a) : 1; };
+// 文字の大きさは「標準」以外のときだけ持たせる（標準の宛先のデータは今までと同じ形のまま）
+const readEntry = () => {
+  const e = { zip: val("f-zip"), addr1: val("f-addr1"), addr2: val("f-addr2"), company: val("f-company"), dept: val("f-dept"), name: val("f-name"), honor: val("f-honor") };
+  const sc = snapScale(val("f-scale")); if (sc !== 1) e.scale = sc;
+  return e;
+};
 const readSender = () => ({ zip: val("s-zip"), addr1: val("s-addr1"), addr2: val("s-addr2"), name: val("s-name") });
 function readOpts() {
   return {
@@ -766,6 +1027,7 @@ function readOpts() {
 function fillEntry(e) {
   for (const k of ["zip","addr1","addr2","company","dept","name"]) $("f-" + k).value = e[k] || "";
   $("f-honor").value = e.honor ?? "様";
+  $("f-scale").value = String(snapScale(e.scale ?? 1));
 }
 function setSize(key, fromUser) {
   currentSize = key;
@@ -824,7 +1086,7 @@ function updateHonorHint(e) {
   $("honor-hint").textContent = t;
 }
 function status(msg, kind = "") {
-  document.querySelectorAll(".status-line").forEach(s => { s.textContent = msg; s.className = "status status-line " + kind; });
+  document.querySelectorAll(".status-line").forEach(s => { s.textContent = msg; s.title = msg; s.className = "status status-line " + kind; });
 }
 
 /* ───────── ファイルの保存（共有ページでは downloads 機能、直接開いたときは通常のダウンロード） ───────── */
@@ -849,51 +1111,71 @@ async function saveFile(filename, data) {
 }
 
 /* 登録した宛先に在中・差出人の記憶があればそれを、なければ画面の設定を使う */
+// 封筒の大きさを個別に持つ宛先（返信用を長形4号に、など）は、その大きさで作る
+function entryOpts(e, o) {
+  let o2 = typeof e.zaichu === "string" ? { ...o, ztext: e.zaichu } : o;
+  if (e.size && SIZES[e.size] && e.size !== o.size)
+    o2 = { ...o2, size: e.size, zipbox: SIZES[e.size].zip && o.mode !== "lab" && (SIZES[o.size].zip ? o.zipbox : true) };
+  return o2;
+}
 function pagesForEntry(e, o) {
-  const o2 = typeof e.zaichu === "string" ? { ...o, ztext: e.zaichu } : o;
+  const o2 = entryOpts(e, o);
   return e.sender ? pagesFor(e, o2, e.sender) : pagesFor(e, o2);
 }
 
 /* ───────── PDF ───────── */
-async function makePdf(entries) {
-  const o = readOpts();
-  const pages = entries.flatMap(e => pagesForEntry(e, o));
+// ページごとに大きさが違ってもよい（ラベルシートはA4、封筒は封筒の大きさ）
+async function pdfFromPages(pages, o) {
   await ensureFonts(pages);
   const { jsPDF } = window.jspdf;
-  const { W, H } = pages[0];
-  const orient = W > H ? "landscape" : "portrait";
-  const doc = new jsPDF({ unit: "mm", format: [W, H], orientation: orient, compress: true });
+  const fmt = p => [[p.W, p.H], p.W > p.H ? "landscape" : "portrait"];
+  const [f0, or0] = fmt(pages[0]);
+  const doc = new jsPDF({ unit: "mm", format: f0, orientation: or0, compress: true });
   // 印刷の初期設定を「実際のサイズ（100%）」に：PrintScaling=None は「用紙に合わせて縮小しない」という PDF の指定。
   // PickTrayByPDFSize は PDF のページの大きさで給紙トレイを選ぶ指定。どちらも Acrobat Reader などは従うが、ブラウザの PDF 表示は無視することがある
   try { doc.viewerPreferences({ PrintScaling: "None", PickTrayByPDFSize: true }); } catch (_) {}
   // 開いたときの表示倍率を100%に（"original" は OpenAction /XYZ null null 1 ＝ 等倍）。複数ページは縦に続けて表示
   try { doc.setDisplayMode("original", "continuous"); } catch (_) {}
   pages.forEach((p, n) => {
-    if (n) doc.addPage([W, H], orient);
+    if (n) doc.addPage(...fmt(p));
     const c = drawPage(p, o, 300);
-    doc.addImage(c.toDataURL("image/jpeg", 0.93), "JPEG", 0, 0, W, H);
+    doc.addImage(c.toDataURL("image/jpeg", 0.93), "JPEG", 0, 0, p.W, p.H);
     c.width = c.height = 0;
   });
   return doc.output("blob");
 }
-async function exportPdf(entries, label) {
-  if (!window.jspdf) { status("PDFの部品を読み込めませんでした。ページを再読み込みしてください。", "err"); return; }
+async function makePdf(entries) {
   const o = readOpts();
-  const filename = `宛名_${SIZES[o.size].name}_${label}.pdf`.replace(/[\\/:*?"<>|\s]+/g, "");
+  return pdfFromPages(entries.flatMap(e => pagesForEntry(e, o)), o);
+}
+// 保存できたらファイル名を返す（送付記録にも残す）。opt.pages を渡すとそのページで作る（ラベルシート）
+async function exportPdf(entries, label, opt = {}) {
+  if (!window.jspdf) { status("PDFの部品を読み込めませんでした。ページを再読み込みしてください。", "err"); return false; }
+  const o = readOpts();
+  const kind = opt.sizeName || SIZES[opt.size || o.size].name;
+  const filename = `${opt.prefix || "宛名"}_${kind}_${label}.pdf`.replace(/[\\/:*?"<>|\s]+/g, "");
   status("PDFを作成しています…");
   let blob;
-  try { blob = await makePdf(entries); }
-  catch (err) { status("PDFを作れませんでした：" + (err.message || err), "err"); return; }
-  if (await saveFile(filename, blob)) status(`保存しました：${filename}`, "ok");
+  try { blob = opt.pages ? await pdfFromPages(opt.pages, opt.o) : await makePdf(entries); }
+  catch (err) { status("PDFを作れませんでした：" + (err.message || err), "err"); return false; }
+  if (!(await saveFile(filename, blob))) return false;
+  const n = logSent(entries, opt.how || "PDF");
+  status(`保存しました：${filename}${n ? `（送付記録に ${n} 件）` : ""}`, "ok");
+  return filename;
 }
 
-/* 直接印刷（ファイルや GitHub Pages で開いたときだけ使える） */
-function printEntries(list) {
-  const o = readOpts(), { W, H } = geometry(o);
-  $("page-style").textContent = `@page { size: ${W}mm ${H}mm; margin: 0; }`;
-  const pages = list.flatMap(e => pagesForEntry(e, o));
-  $("print-root").innerHTML = pages.map(p => pageHtml(p, o)).join("");
+/* 直接印刷（ファイルや GitHub Pages で開いたときだけ使える）。大きさの違うページは、名前つきの @page で用紙を切り替える */
+function printPages(pages, o) {
+  const sizes = [...new Set(pages.map(p => `${p.W}x${p.H}`))];
+  $("page-style").textContent = `@page { size: ${pages[0].W}mm ${pages[0].H}mm; margin: 0; }\n` +
+    sizes.map((k, i) => { const [w, h] = k.split("x"); return `@page p${i} { size: ${w}mm ${h}mm; margin: 0; }`; }).join("\n");
+  $("print-root").innerHTML = pages.map(p => pageHtml(p, o, `page:p${sizes.indexOf(`${p.W}x${p.H}`)};`)).join("");
   ensureFonts(pages).then(() => window.print());
+}
+function printEntries(list) {
+  const o = readOpts();
+  printPages(list.flatMap(e => pagesForEntry(e, o)), o);
+  logSent(list, "直接印刷");
 }
 window.addEventListener("afterprint", () => { $("print-root").innerHTML = ""; });
 
@@ -1012,7 +1294,7 @@ function renderQueue() {
     return `
     <div class="book-item q-item">
       <span class="q-no">${i + 1}</span>
-      <div class="who"><b>${esc(bookTitle(e))} ${esc(e.honor || "")}</b><span>${esc(zipText(e.zip))} ${esc(e.addr1)} ${esc(e.addr2 || "")}</span>${extra ? `<i>${esc(extra)}</i>` : ""}</div>
+      <div class="who"><b>${esc(bookTitle(e))} ${esc(e.honor || "")}${e.ret ? `<span class="tag ret">返信用</span>` : ""}${e.size ? `<span class="tag">${esc(SIZES[e.size]?.name || "")}</span>` : ""}</b><span>${esc(zipText(e.zip))} ${esc(e.addr1)} ${esc(e.addr2 || "")}</span>${extra ? `<i>${esc(extra)}</i>` : ""}</div>
       <div class="acts">
         <button class="small" data-qup="${i}" ${i ? "" : "disabled"} aria-label="上へ">↑</button>
         <button class="small" data-qdown="${i}" ${i < queue.length - 1 ? "" : "disabled"} aria-label="下へ">↓</button>
@@ -1025,7 +1307,7 @@ function renderQueue() {
   $("q-pdf").disabled = $("q-print").disabled = !n;
   $("q-pdf").textContent = n ? `${n} 枚をまとめてPDFに` : "まとめてPDFに";
   $("q-print").textContent = n ? `${n} 枚をまとめて直接印刷` : "まとめて直接印刷";
-  $("q-clear").disabled = !n;
+  $("q-clear").disabled = $("q-label").disabled = !n;
   $("q-clear").textContent = qConfirmClear ? "本当に全部外す" : "全部外す";
 }
 $("b-q-add").onclick = () => {
@@ -1048,9 +1330,18 @@ $("q-list").addEventListener("click", ev => {
   } else return;
   qConfirmClear = false; qSave(); renderQueue();
 });
+// 封筒の大きさごとに分けてPDFにする（1回の印刷では1種類の封筒しか送れないため）
 $("q-pdf").onclick = async () => {
-  await exportPdf(queue, `${queue.length}枚`);
-  if (/^保存しました/.test(document.querySelector(".status-line").textContent)) status(document.querySelector(".status-line").textContent + "　印刷が済んだら「全部外す」でリストを空にできます。", "ok");
+  const o = readOpts(), groups = new Map();
+  for (const e of queue) { const sz = e.size || o.size; if (!groups.has(sz)) groups.set(sz, []); groups.get(sz).push(e); }
+  const done = [];
+  for (const [size, list] of groups) {
+    const fn = await exportPdf(list, `${list.length}枚`, { size });
+    if (!fn) return;
+    done.push(fn);
+  }
+  status((done.length > 1 ? `封筒の大きさごとに ${done.length} つのPDFに分けて保存しました：${done.join("、")}。` : `保存しました：${done[0]}。`) +
+    "送付記録にも残しました。印刷が済んだら「全部外す」でリストを空にできます。", "ok");
 };
 $("q-print").onclick = () => printEntries(queue);
 $("q-clear").onclick = () => {
@@ -1062,11 +1353,266 @@ $("b-sel-q").onclick = () => {
   status(`印刷リストに ${r.added} 件追加しました（全部で ${queue.length} 枚）${r.dup ? `。${r.dup} 件は同じ内容がすでに入っていました` : ""}。`, "ok");
 };
 
+/* ───────── 返信用封筒 ───────── */
+// 返信先＝自分の事業所。敬称は「行」。在中は「〇〇依頼書在中」→「〇〇在中」を自動で
+const returnZaichu = t => { t = (t || "").trim(); return /依頼/.test(t) ? t.replace(/依頼書?/, "") : ""; };
+let retOpts = [];
+function retEntry() {
+  const s = (retOpts.find(x => x.key === $("r-to").value) || retOpts[0]).s;
+  const e = { zip: s.zip || "", addr1: s.addr1 || "", addr2: s.addr2 || "", company: "", dept: "", name: s.name || "", honor: $("r-honor").value,
+    zaichu: $("r-z").value.trim(), sender: { zip: "", addr1: "", addr2: "", name: "" }, ret: true };
+  if ($("r-size").value) e.size = $("r-size").value;
+  return e;
+}
+function renderReturn() {
+  const o = readOpts();
+  miniPreview($("r-pv"), pagesForEntry(retEntry(), o)[0], o, 170, 300);
+}
+$("r-open").onclick = () => {
+  const cur = readSender();
+  retOpts = senders.map((s, i) => ({ key: "s" + i, s, label: s.name }));
+  if ((cur.name || cur.addr1).trim() && !senders.some(s => s.name.trim() === cur.name.trim()))
+    retOpts.unshift({ key: "cur", s: cur, label: `${cur.name || cur.addr1}（いまの差出人欄）` });
+  if (!retOpts.length) { status("返信先にする差出人がありません。先に差出人を登録してください。", "err"); return; }
+  $("r-to").innerHTML = retOpts.map(x => `<option value="${x.key}">${esc(x.label)}</option>`).join("");
+  const match = retOpts.find(x => cur.name.trim() && x.s.name.trim() === cur.name.trim());
+  $("r-to").value = (match || retOpts[0]).key;
+  $("r-z").value = returnZaichu(val("z-text"));
+  $("r-z-dl").innerHTML = phrases.map(p => `<option value="${esc(p)}"></option>`).join("");
+  const e = readEntry(), has = !!(e.name || e.company).trim();
+  $("r-with").disabled = !has; $("r-with").checked = has;
+  $("r-with-lab").textContent = has ? `送る封筒（${bookTitle(e)}）も一緒に入れる` : "送る封筒も一緒に入れる（宛先が空なので入れられません）";
+  renderReturn(); $("dlg-r").showModal();
+};
+["r-to", "r-honor", "r-size", "r-z"].forEach(id => $(id).addEventListener("input", renderReturn));
+$("r-q").onclick = () => {
+  const list = [];
+  if ($("r-with").checked && !$("r-with").disabled) list.push(fullEntry());
+  list.push(retEntry());
+  const r = qPush(list);
+  $("dlg-r").close();
+  status(r.added ? `印刷リストに ${r.added} 枚追加しました${list.length > 1 ? "（送る封筒＋返信用封筒）" : "（返信用封筒）"}。全部で ${queue.length} 枚です。` : "同じ内容がすでに印刷リストに入っていました。", r.added ? "ok" : "");
+};
+$("r-show").onclick = () => {
+  const e = retEntry();
+  fillEntry(e); $("z-text").value = e.zaichu; fillSender({}); $("zip-hint").textContent = "";
+  if (e.size) setSize(e.size, true);
+  render(); $("dlg-r").close();
+  status("返信用封筒を入力画面に出しました。「PDFを作成」で保存できます。");
+};
+
+/* 小さなプレビュー（返信用封筒・ラベルシートのダイアログ用） */
+function miniPreview(el, p, o, maxW, maxH) {
+  if (!p) { el.innerHTML = ""; el.style.width = el.style.height = "0"; return; }
+  const w = p.W * PX_PER_MM, h = p.H * PX_PER_MM, sc = Math.min(maxW / w, maxH / h);
+  el.style.width = w * sc + "px"; el.style.height = h * sc + "px";
+  el.innerHTML = pageHtml(p, o);
+  el.firstElementChild.style.transform = `scale(${sc})`;
+}
+
+/* ───────── A4ラベルシート ───────── */
+// よくある宛名ラベルの寸法。余白はシートの中央にそろえた値（実際の用紙に合わせて直せる）
+const LB_PRESETS = {
+  "12": { name: "A4 12面（86.4×42.3mm・2列×6段）", cols: 2, rows: 6, w: 86.4, h: 42.3 },
+  "10": { name: "A4 10面（86.4×50.8mm・2列×5段）", cols: 2, rows: 5, w: 86.4, h: 50.8 },
+  "21": { name: "A4 21面（70×42.3mm・3列×7段）", cols: 3, rows: 7, w: 70, h: 42.3 },
+  "24": { name: "A4 24面（70×33.9mm・3列×8段）", cols: 3, rows: 8, w: 70, h: 33.9 },
+};
+const LB_NUM = ["cols", "rows", "w", "h", "top", "left", "gx", "gy", "start", "dx", "dy"];
+$("lb-preset").innerHTML = Object.entries(LB_PRESETS).map(([k, v]) => `<option value="${k}">${v.name}</option>`).join("") + `<option value="custom">寸法を自分で入れる</option>`;
+function applyPreset(k) {
+  const p = LB_PRESETS[k]; if (!p) return;
+  const r1 = v => Math.round(v * 10) / 10;
+  Object.assign(lbVals, { cols: p.cols, rows: p.rows, w: p.w, h: p.h, gx: 0, gy: 0, left: r1((210 - p.cols * p.w) / 2), top: r1((297 - p.rows * p.h) / 2) });
+  LB_NUM.forEach(n => $("lb-" + n).value = lbVals[n] ?? "");
+}
+let lbVals = { preset: "12", start: 1, dx: 0, dy: 0, zaichu: false, frame: false, ...store.get("atena.label", {}) };
+function readLabelCfg() {
+  const c = {};
+  LB_NUM.forEach(n => c[n] = parseFloat($("lb-" + n).value) || 0);
+  c.cols = clamp(Math.round(c.cols) || 1, 1, 6); c.rows = clamp(Math.round(c.rows) || 1, 1, 15);
+  c.w = clamp(c.w || 50, 10, 210); c.h = clamp(c.h || 30, 8, 297);
+  c.start = clamp(Math.round(c.start) || 1, 1, c.cols * c.rows);
+  c.zaichu = $("lb-zaichu").checked; c.frame = $("lb-frame").checked;
+  c.ztext = val("z-text");
+  return c;
+}
+function labelEntries() {
+  const src = document.querySelector('input[name="lb-src"]:checked').value;
+  if (src === "queue") return queue;
+  const e = fullEntry(); return (e.name || e.company).trim() ? [e] : [];
+}
+// 1枚のラベルに横書きで：〒・住所・会社・部署・氏名（大きめ・中央）・在中（選んだとき）
+function labelInto(it, e, x, y, w, h, c) {
+  const k = clamp(e.scale || 1, 0.7, 1.4);
+  const pad = clamp(Math.min(w, h) * 0.1, 2.5, 5), iw = w - pad * 2, ih = h - pad * 2;
+  const honor = e.honor ? "　" + e.honor : "";
+  const z = (typeof e.zaichu === "string" ? e.zaichu : c.ztext || "").trim();
+  const L = [];
+  const add = (t, mf, indent = 0, op = {}) => { if (t && t.trim()) L.push({ t: toHalfDigits(t.trim()), mf, indent, ...op }); };
+  add(zipText(e.zip), 3.2);
+  add(e.addr1, 3.6 * k); add(e.addr2, 3.6 * k, 3.6 * k);
+  add(e.company, 3.8 * k, 0, { before: 0.4 }); add(e.dept, 3.4 * k);
+  add(((e.name || "").trim() + honor).trim(), 5.4 * k, 0, { before: 0.6, weight: 600, center: true });
+  if (c.zaichu && z) add(z, 3, 0, { before: 0.4, center: true, weight: 500 });
+  if (!L.length) return;
+  L.forEach(l => l.font = Math.min(l.mf, (iw - l.indent) / Math.max(ems(l.t), 1)));
+  const total = L.reduce((a, l, i) => a + (i ? (l.before || 0) * l.font : 0) + l.font * (i < L.length - 1 ? 1.4 : 1), 0);
+  const sc = total > ih ? ih / total : 1;   // はみ出すときは全体を同じ割合で小さく
+  let cy = y + pad + (ih - total * sc) / 2;
+  L.forEach((l, i) => {
+    const f = Math.max(l.font * sc, 1.8);
+    if (i) cy += (l.before || 0) * f;
+    it.push({ t: "h", text: l.t, x: x + pad + l.indent * sc, y: cy, font: f, gap: 0, width: iw - l.indent * sc, center: !!l.center, weight: l.weight || 400 });
+    cy += f * 1.4;
+  });
+}
+function layoutLabelPages(entries, c, preview) {
+  const per = c.cols * c.rows, pages = [];
+  const cell = si => ({ x: c.left + (si % c.cols) * (c.w + c.gx), y: c.top + Math.floor(si / c.cols) * (c.h + c.gy) });
+  entries.forEach((e, n) => {
+    const slot = n + c.start - 1, pi = Math.floor(slot / per);
+    while (pages.length <= pi) pages.push({ W: 210, H: 297, items: [] });
+    const { x, y } = cell(slot % per);
+    labelInto(pages[pi].items, e, x, y, c.w, c.h, c);
+  });
+  if (preview && !pages.length) pages.push({ W: 210, H: 297, items: [] });
+  if (c.frame || preview) pages.forEach((p, pi) => {
+    for (let si = 0; si < per; si++) {
+      const { x, y } = cell(si), used = preview && pi === 0 && si < c.start - 1;
+      p.items.unshift({ t: "rect", x, y, w: c.w, h: c.h, color: "#9aa3ad", lw: 0.2, r: 1.5, fill: used ? "#e3e6ea" : undefined });
+    }
+  });
+  return pages;
+}
+function renderLabel() {
+  const c = readLabelCfg(), list = labelEntries(), per = c.cols * c.rows;
+  const pages = layoutLabelPages(list, c, true);
+  miniPreview($("lb-pv"), pages[0], { dx: c.dx, dy: c.dy, test: false }, 230, 330);
+  const sheets = list.length ? Math.ceil((list.length + c.start - 1) / per) : 0;
+  $("lb-info").textContent = list.length ? `${list.length} 件 → ラベル用紙 ${sheets} 枚（1枚目を表示）。灰色は使用済みの場所です。` : "印刷する宛名がありません。";
+  $("lb-pdf").disabled = $("lb-print").disabled = !list.length;
+  lbVals = { preset: $("lb-preset").value, ...Object.fromEntries(LB_NUM.map(n => [n, c[n]])), zaichu: c.zaichu, frame: c.frame };
+  store.set("atena.label", lbVals);
+}
+$("q-label").onclick = () => {
+  LB_NUM.forEach(n => $("lb-" + n).value = lbVals[n] ?? "");
+  $("lb-preset").value = LB_PRESETS[lbVals.preset] || lbVals.preset === "custom" ? lbVals.preset : "12";
+  if (lbVals.cols == null) applyPreset($("lb-preset").value);
+  $("lb-zaichu").checked = !!lbVals.zaichu; $("lb-frame").checked = !!lbVals.frame;
+  $("lb-src-q").textContent = `印刷リストの宛名（${queue.length} 件）`;
+  document.querySelector(`input[name="lb-src"][value="${queue.length ? "queue" : "cur"}"]`).checked = true;
+  $("dlg-q").close(); renderLabel(); $("dlg-lb").showModal();
+};
+$("lb-preset").addEventListener("change", () => { applyPreset($("lb-preset").value); renderLabel(); });
+$("dlg-lb").addEventListener("input", ev => {
+  if (["lb-cols", "lb-rows", "lb-w", "lb-h", "lb-top", "lb-left", "lb-gx", "lb-gy"].includes(ev.target.id)) $("lb-preset").value = "custom";
+  if (ev.target.id !== "lb-preset") renderLabel();
+});
+$("lb-pdf").onclick = async () => {
+  const c = readLabelCfg(), list = labelEntries();
+  const fn = await exportPdf(list, `${list.length}件`, { pages: layoutLabelPages(list, c, false), o: { dx: c.dx, dy: c.dy, test: false }, sizeName: "A4ラベル", prefix: "宛名ラベル", how: "ラベル" });
+  if (fn) status(`保存しました：${fn}。用紙A4・倍率100%（実際のサイズ）で、ラベル用紙に印刷してください。`, "ok");
+};
+$("lb-print").onclick = () => {
+  const c = readLabelCfg(), list = labelEntries();
+  printPages(layoutLabelPages(list, c, false), { dx: c.dx, dy: c.dy, test: false });
+  logSent(list, "ラベル");
+};
+
+/* ───────── 送付記録 ───────── */
+let sendLog = store.get("atena.log", []);
+let logOn = store.get("atena.logOn", true);
+let logConfirmClear = false;
+const fmtDate = iso => { const d = new Date(iso); if (isNaN(d)) return ""; const p = n => String(n).padStart(2, "0"); return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+// 在中・差出人は、宛先が覚えているものがあればそれ、なければ画面の設定（PDFに入ったものと同じ）
+function logSent(entries, how) {
+  const o = readOpts();
+  if (!logOn || o.test) return 0;
+  const scr = readSender(), at = new Date().toISOString();
+  const rows = entries.filter(e => !e.ret).map(e => {
+    const z = typeof e.zaichu === "string" ? e.zaichu : o.ztext;
+    const sd = e.sender || scr;
+    return { at, to: `${bookTitle(e)} ${e.honor || ""}`.trim(), zip: zipText(e.zip), addr: [e.addr1, e.addr2].filter(Boolean).join(" "),
+      zaichu: (z || "").trim(), from: o.spos === "none" && how !== "ラベル" ? "" : (sd.name || "").trim(),
+      size: how === "ラベル" ? "A4ラベル" : SIZES[e.size || o.size].name, how };
+  });
+  if (!rows.length) return 0;
+  sendLog = rows.concat(sendLog).slice(0, 5000);
+  store.set("atena.log", sendLog);
+  return rows.length;
+}
+function renderLog() {
+  $("log-on").checked = logOn;
+  const q = norm($("log-q").value);
+  const shown = sendLog.map((r, i) => i).filter(i => { const r = sendLog[i]; return !q || norm([fmtDate(r.at), r.to, r.zip, r.addr, r.zaichu, r.from, r.size, r.how].join(" ")).includes(q); });
+  const el = $("log-list");
+  if (!sendLog.length) el.innerHTML = `<div class="empty">まだ記録はありません。PDFを作ると、ここに自動でたまります。</div>`;
+  else if (!shown.length) el.innerHTML = `<div class="empty">「${esc($("log-q").value)}」に当てはまる記録はありません。</div>`;
+  else el.innerHTML = shown.slice(0, 300).map(i => {
+    const r = sendLog[i];
+    return `<div class="book-item log-item"><div class="who"><b>${esc(r.to)}</b><span>${esc(fmtDate(r.at))}　${esc(r.zip)} ${esc(r.addr)}</span><i>在中：${esc(r.zaichu || "なし")}　差出人：${esc(r.from || "なし")}　${esc(r.size)}・${esc(r.how)}</i></div>
+      <div class="acts"><button class="small" data-ldel="${i}" aria-label="この記録を消す">消す</button></div></div>`;
+  }).join("") + (shown.length > 300 ? `<div class="empty">新しい順に300件を表示しています（全部で ${shown.length} 件）。CSVにはすべて入ります。</div>` : "");
+  $("log-csv").disabled = !sendLog.length;
+  $("log-clear").disabled = !sendLog.length;
+  $("log-clear").textContent = logConfirmClear ? "本当に全部消す" : "全部消す";
+}
+$("b-log").onclick = () => { logConfirmClear = false; renderLog(); $("dlg-log").showModal(); };
+$("log-q").addEventListener("input", renderLog);
+$("log-on").addEventListener("change", () => {
+  logOn = $("log-on").checked; store.set("atena.logOn", logOn);
+  status(logOn ? "送付記録を残します。" : "送付記録を残さないようにしました（今までの記録はそのままです）。");
+});
+$("log-list").addEventListener("click", ev => {
+  const d = ev.target.dataset.ldel; if (d == null) return;
+  sendLog.splice(+d, 1); store.set("atena.log", sendLog); logConfirmClear = false; renderLog(); status("記録を1件消しました。");
+});
+$("log-clear").onclick = () => {
+  if (!logConfirmClear) { logConfirmClear = true; renderLog(); return; }
+  sendLog = []; logConfirmClear = false; store.set("atena.log", sendLog); renderLog(); status("送付記録を全部消しました。");
+};
+const csvCell = v => /[",\n\r]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+const ymdNow = () => { const d = new Date(); return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`; };
+$("log-csv").onclick = async () => {
+  const head = ["日時", "宛先", "郵便番号", "住所", "在中", "差出人", "封筒", "方法"];
+  const rows = sendLog.map(r => [fmtDate(r.at), r.to, r.zip, r.addr, r.zaichu, r.from, r.size, r.how]);
+  const csv = "﻿" + [head, ...rows].map(r => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
+  if (await saveFile(`送付記録_${ymdNow()}.csv`, csv)) status(`送付記録 ${sendLog.length} 件をCSVで保存しました。Excelで開けます。`, "ok");
+};
+
+/* ───────── バックアップのおすすめ ───────── */
+// まだ一度も書き出していなくて宛先が5件以上、または最後の書き出しから30日以上たち、その後に変更があるとき
+function backupState() {
+  const now = Date.now(), last = store.get("atena.lastBackup", 0);
+  const dirty = store.get("atena.dirty", book.length ? 1 : 0), snooze = store.get("atena.backupSnooze", 0);
+  const due = dirty > last && (last ? now - last > 30 * 864e5 : book.length >= 5) && now > snooze;
+  return { last, days: last ? Math.floor((now - last) / 864e5) : null, due };
+}
+function checkBackup() {
+  const b = backupState();
+  $("b-backup").hidden = !b.due;
+  $("backup-info").innerHTML = (b.last ? `最後にファイルに書き出したのは${b.days === 0 ? "今日" : ` ${b.days} 日前`}です。` : "まだ一度もファイルに書き出していません。") +
+    (b.due ? ` <button class="linkish" id="b-snooze">あと7日は知らせない</button>` : "");
+}
+$("b-backup").onclick = () => {
+  confirmDel = -1; renderBook(); $("dlg-book").showModal();
+  $("b-export").scrollIntoView({ block: "center" }); $("b-export").focus();
+  status("「ファイルに書き出す」で、宛先・文言・差出人・送付記録を1つのファイルに保存できます。USBメモリや共有フォルダに保管しておくと安心です。");
+};
+$("backup-info").addEventListener("click", ev => {
+  if (ev.target.id !== "b-snooze") return;
+  store.set("atena.backupSnooze", Date.now() + 7 * 864e5); checkBackup(); status("7日後にまた知らせます。");
+});
+
 /* 書き出し・読み込み（別のパソコンへ移す、同僚に渡す） */
 $("b-export").onclick = async () => {
   const d = new Date(), ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
-  const json = JSON.stringify({ app: "envelope-address", version: 2, book, phrases, senders }, null, 2);
-  if (await saveFile(`宛名リスト_${ymd}.json`, json)) status(`宛先 ${book.length} 件、文言 ${phrases.length} 件、差出人 ${senders.length} 件を書き出しました。`, "ok");
+  const json = JSON.stringify({ app: "envelope-address", version: 3, book, phrases, senders, log: sendLog }, null, 2);
+  if (await saveFile(`宛名リスト_${ymd}.json`, json)) {
+    store.set("atena.lastBackup", Date.now()); checkBackup();
+    status(`宛先 ${book.length} 件、文言 ${phrases.length} 件、差出人 ${senders.length} 件、送付記録 ${sendLog.length} 件を書き出しました。`, "ok");
+  }
 };
 $("b-import").addEventListener("change", async ev => {
   const file = ev.target.files[0]; ev.target.value = "";
@@ -1091,9 +1637,18 @@ $("b-import").addEventListener("change", async ev => {
       if (!s.name.trim() || senders.some(x => x.name.trim() === s.name.trim())) continue;
       senders.push(s); ns++;
     }
+    let nl = 0;
+    const seen = new Set(sendLog.map(r => r.at + "|" + r.to));
+    for (const raw of Array.isArray(data.log) ? data.log : []) {
+      const r = Object.fromEntries(["at", "to", "zip", "addr", "zaichu", "from", "size", "how"].map(k => [k, str(raw?.[k])]));
+      if (!r.at || isNaN(new Date(r.at)) || seen.has(r.at + "|" + r.to)) continue;
+      sendLog.push(r); seen.add(r.at + "|" + r.to); nl++;
+    }
+    sendLog.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
     store.set("atena.book", book); store.set("atena.zaichu", phrases); store.set("atena.senders", senders);
+    if (nl) store.set("atena.log", sendLog);
     renderBook(); renderPhrases(); renderSenders();
-    status(`読み込みました：宛先 ${nb} 件、文言 ${np} 件、差出人 ${ns} 件を追加（同じものは飛ばしました）。`, "ok");
+    status(`読み込みました：宛先 ${nb} 件、文言 ${np} 件、差出人 ${ns} 件${nl ? `、送付記録 ${nl} 件` : ""}を追加（同じものは飛ばしました）。`, "ok");
   } catch { status("読み込めませんでした。このアプリで書き出した .json ファイルを選んでください。", "err"); }
 });
 
@@ -1108,6 +1663,7 @@ function cleanEntry(b) {
   e.honor = typeof b?.honor === "string" ? b.honor.slice(0, 10) : (e.company && !e.name ? "御中" : "様");
   if (typeof b?.zaichu === "string") e.zaichu = b.zaichu.slice(0, 60);
   const s = cleanSender(b?.sender); if (s) e.sender = s;
+  if (b?.scale != null) { const sc = snapScale(b.scale); if (sc !== 1) e.scale = sc; }
   return e;
 }
 
@@ -1310,6 +1866,90 @@ $("s-list").addEventListener("click", ev => {
 
 document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 
+/* ───────── 使い方説明書 ───────── */
+$("b-help").onclick = () => { $("dlg-help").showModal(); $("manual").scrollTop = 0; };
+$("manual").addEventListener("click", ev => {
+  const a = ev.target.closest('a[href^="#m-"]'); if (!a) return;
+  ev.preventDefault(); $(a.getAttribute("href").slice(1)).scrollIntoView({ block: "start", behavior: "smooth" });
+});
+
+/* ───────── 入力のヒント（ポップアップ）。初期はオフ ───────── */
+const TIPS = {
+  "sz-naga3": "<b>長形3号</b>（120×235mm）：A4を三つ折りにして入れる、いちばんよく使う封筒です。",
+  "sz-kaku2": "<b>角形2号</b>（240×332mm）：A4を折らずに入れる大きい封筒です。郵便番号の赤枠はありません。",
+  "o-other": "長形4号・洋形2号・洋形4号も選べます。",
+  "o-mode-v": "<b>縦書き</b>：和封筒の定番。住所は右、氏名は中央、在中は左端に入ります。",
+  "o-mode-lab": "<b>ラベル風</b>：縦長の封筒に、宛名ラベルを貼ったような横書きのまとまりで印刷します。",
+  "o-mode-h": "<b>横書き</b>：封筒を横向きに使う洋封筒のスタイルです。",
+  "o-kanji": "縦書きのとき、番地の数字を漢数字にします（1-2-3 → 一ー二ー三）。",
+  "o-labelbox": "ラベル風のとき、宛名のまわりに角の丸い枠線を印刷します。",
+  "o-zipbox": "封筒に印刷済みの赤い郵便番号枠に、数字を1桁ずつ合わせて印刷します。枠のない封筒ではオフにします。",
+  "o-zdx": "郵便番号だけを左右に動かします（mm）。右はプラス、左はマイナス。",
+  "o-zdy": "郵便番号だけを上下に動かします（mm）。下はプラス、上はマイナス。",
+  "o-dx": "印刷する全部を左右に動かします（mm）。プリンタのくせで全体がずれるときに使います。",
+  "o-dy": "印刷する全部を上下に動かします（mm）。",
+  "o-test": "郵便番号の赤枠も一緒に印刷します。普通紙に試し刷りして、封筒と重ねて位置を確かめるときに使います（送付記録には残りません）。",
+  "f-find": "登録した宛先を、名前・会社名の一部で探して呼び出します。呼び出すと在中・差出人もそろいます。",
+  "f-zip": "7桁入れると、都道府県・市区町村・町名が自動で入ります（ハイフンはあってもなくても大丈夫）。",
+  "f-honor": "個人あては「様」、会社・部署あては「御中」、医師あては「先生」も使えます。返信用封筒は「行」です。",
+  "f-addr1": "都道府県から番地まで。郵便番号から自動で入った後に、番地を書き足します。",
+  "f-addr2": "建物名・部屋番号。縦書きでは1行目より少し下げて書き始めます。",
+  "f-company": "病院・クリニック・事業所などの名前です。",
+  "f-dept": "診療科・部署・役職など（例：内科、院長）。",
+  "f-name": "姓と名のあいだは全角スペースを入れると、きれいに配置されます。長い氏名は自動で2行になります。",
+  "f-scale": "宛名の字の大きさを変えます。宛先ごとに覚えます。",
+  "b-add": "いまの宛先を「よく使う宛先」に登録します。在中・差出人・文字の大きさも一緒に覚えます。",
+  "b-clear": "宛先の入力欄を空にします（登録した宛先は消えません）。",
+  "z-pick": "登録した文言から選ぶと、下の欄に入ります。",
+  "z-text": "封筒に入れる「〇〇在中」「親展」などの文言です。空欄なら印刷しません。",
+  "z-box": "在中の文言を枠で囲みます。",
+  "z-redink": "在中の文言を赤（朱書き）で印刷します。",
+  "z-add": "いま入力している文言を、選べる一覧に登録します。",
+  "s-pick": "登録した差出人から選びます。最初は空欄（印刷しない）です。",
+  "s-pos": "差出人を印刷する場所です。裏面にすると、PDFが表と裏の2ページになります。",
+  "r-open": "差出人（自分の事業所）あての返信用封筒を「行」で作り、送る封筒と一緒に印刷リストに入れます。",
+  "b-pdf": "いま画面の封筒をPDFに保存します。Adobe Acrobat Readerで開き、倍率100%で印刷します。",
+  "b-print": "PDFを作らずに、このまま印刷画面を開きます。",
+  "b-q-add": "いま画面の宛名を印刷リストに入れます。宛名を変えて何度も押すと、まとめて印刷できます。",
+  "b-queue": "印刷リストを開きます。まとめてPDF・ラベルシートへの印刷・順番の入れ替えができます。",
+  "b-book": "登録した宛先の一覧です。検索・まとめてPDF・Excel（CSV）からの取り込み・バックアップができます。",
+  "b-log": "PDFを作った記録（いつ・誰に・何を送ったか）を見られます。",
+};
+let tipsOn = store.get("atena.tips", false);
+let tipAnchor = null;
+function tipFor(node) {
+  for (let n = node; n && n !== document.body; n = n.parentElement) {
+    if (n.closest && n.closest("dialog")) return null;
+    if (n.id && TIPS[n.id]) return [n.closest("label") || n, TIPS[n.id]];
+    if (n.tagName === "LABEL") { const i = n.querySelector("input[id], select[id]"); if (i && TIPS[i.id]) return [n, TIPS[i.id]]; }
+  }
+  return null;
+}
+function showTip(node) {
+  if (!tipsOn) return;
+  const t = tipFor(node);
+  if (!t) { hideTip(); return; }
+  if (t[0] === tipAnchor) return;
+  tipAnchor = t[0];
+  const tip = $("tip"); tip.innerHTML = t[1]; tip.hidden = false;
+  const r = tipAnchor.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  let x = clamp(r.left, 8, innerWidth - tw - 8), y = r.bottom + 6;
+  if (y + th > innerHeight - 8) y = Math.max(8, r.top - th - 6);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { $("tip").hidden = true; tipAnchor = null; }
+document.addEventListener("pointerover", ev => showTip(ev.target));
+document.addEventListener("focusin", ev => showTip(ev.target));
+document.addEventListener("pointerout", ev => { if (tipAnchor && !tipAnchor.contains(ev.relatedTarget)) hideTip(); });
+document.addEventListener("focusout", () => hideTip());
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") hideTip(); });
+document.querySelector(".form").addEventListener("scroll", hideTip);
+$("o-tips").checked = tipsOn;
+$("o-tips").addEventListener("change", () => {
+  tipsOn = $("o-tips").checked; store.set("atena.tips", tipsOn); hideTip();
+  status(tipsOn ? "入力のヒントをオンにしました。入力欄やボタンにマウスを乗せると、説明が出ます。" : "入力のヒントをオフにしました。");
+});
+
 /* ───────── その他のボタン ───────── */
 $("b-pdf").onclick = () => { const e = readEntry(); exportPdf([e], ([e.company, e.name].filter(Boolean).join("") || "宛名").trim()); };
 $("b-print").onclick = () => printEntries([readEntry()]);
@@ -1349,6 +1989,7 @@ renderPhrases();
 renderSenders();
 renderBook(); renderQueue();
 restore();
+checkBackup();
 const form = document.querySelector(".form");
 const skip = t => t.name === "o-size" || ["o-other", "f-find", "z-pick", "s-pick", "book-q", "b-import", "b-csv"].includes(t.id);
 form.addEventListener("input", ev => { if (!skip(ev.target)) render(); });
@@ -1396,8 +2037,9 @@ render();
 if (window.claude && window.claude.use) {
   window.claude.use("downloads").then(d => { downloads = d; }).catch(() => {});
 } else {
-  $("b-print").hidden = false; $("q-print").hidden = false;
+  $("b-print").hidden = false; $("q-print").hidden = false; $("lb-print").hidden = false;
 }
+appReady = true;
 </script>
 
 </body>

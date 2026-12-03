@@ -351,7 +351,7 @@ dialog::backdrop { background: rgba(10, 12, 16, .45); }
         <span class="meta" id="pv-meta"></span>
       </div>
       <div class="previews" id="previews"></div>
-      <div class="howto"><b>印刷のしかた：</b>PDFを開き、用紙サイズを封筒に、倍率を<b>「実際のサイズ」（100%）</b>にして印刷。「用紙に合わせる」だと位置がずれます。</div>
+      <div class="howto"><b>印刷のしかた：</b>PDFは倍率100%で印刷されるよう指定済みです。印刷画面で用紙サイズを封筒にし、倍率が<b>「実際のサイズ」（100%）</b>になっているか確かめてください。</div>
     </main>
   </div>
 </div>
@@ -863,6 +863,9 @@ async function makePdf(entries) {
   const { W, H } = pages[0];
   const orient = W > H ? "landscape" : "portrait";
   const doc = new jsPDF({ unit: "mm", format: [W, H], orientation: orient, compress: true });
+  // 印刷の初期設定を「実際のサイズ（100%）」に：PrintScaling=None は「用紙に合わせて縮小しない」という PDF の指定。
+  // PickTrayByPDFSize は PDF のページの大きさで給紙トレイを選ぶ指定。どちらも Acrobat Reader などは従うが、ブラウザの PDF 表示は無視することがある
+  try { doc.viewerPreferences({ PrintScaling: "None", PickTrayByPDFSize: true }); } catch (_) {}
   pages.forEach((p, n) => {
     if (n) doc.addPage([W, H], orient);
     const c = drawPage(p, o, 300);

@@ -285,7 +285,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
               <option value="you4">洋形4号（235×105）</option>
             </select>
           </label>
-          <label class="check" id="w-kinari" style="margin-top:6px"><input type="checkbox" id="o-kinari">きなりの社用封筒（下に社名入り）</label>
+          <label class="check" id="w-kinari" style="margin-top:6px"><input type="checkbox" id="o-kinari" checked>きなりの社用封筒（下に社名入り）</label>
           <p class="hint" id="kinari-hint"></p>
         </section>
 
@@ -597,7 +597,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
       <ul>
         <li><b>在中</b>：登録した文言から選ぶか、自分で入れます。「文言を登録」で一覧に加えられます。縦書きでは左端に、ラベル風では宛名の下の中央に入ります。</li>
         <li><b>差出人</b>：最初は空欄（印刷しない）です。欄を開いて、登録した差出人から選びます。「印刷する場所」で裏面か表面の下かを選べます。</li>
-        <li><b>きなりの社用封筒</b>：左の列の「きなりの社用封筒（下に社名入り）」をオンにすると、下の社名・住所の部分を空けて配置し、差出人で選んだ事業所（訪問看護ステーション・居宅介護支援事業所）の□に✓を印刷します。差出人の住所は封筒に印刷済みなので、印刷しません。</li>
+        <li><b>きなりの社用封筒</b>：左の列の「きなりの社用封筒（下に社名入り）」は<b>最初からオン</b>です（長形3号のとき）。オンのときは、下の社名・住所の部分を空けて配置し、差出人で選んだ事業所（訪問看護ステーション・居宅介護支援事業所）の□に✓を印刷します。差出人の住所は封筒に印刷済みなので、印刷しません。無地の封筒に印刷するときはオフにしてください（オフにすると次からもオフのまま）。</li>
       </ul>
 
       <h4 id="m-5">5. 宛名の違う封筒をまとめて印刷（印刷リスト）</h4>
@@ -2038,7 +2038,7 @@ $("b-clear").onclick = () => { fillEntry({ honor: "様" }); render(); status("�
 // 差出人の中身は保存しない（開くたびに空欄から。登録した差出人から選ぶ）。印刷する場所だけ覚える
 const KEEP = ["s-pos", ...OPTS];
 function save() {
-  const s = { size: currentSize, mode: readOpts().mode };
+  const s = { size: currentSize, mode: readOpts().mode, kinariOn: 1 };
   KEEP.forEach(id => s[id] = val(id));
   store.set("atena.settings", s);
   store.set("atena.draft", readEntry());
@@ -2046,6 +2046,8 @@ function save() {
 function restore() {
   const s = store.get("atena.settings", null);
   if (s) {
+    // 社用封筒は最初からオン（12/4〜）。それより前に保存された「オフ」は引き継がず、一度だけオンに戻す
+    if (!s.kinariOn) delete s["o-kinari"];
     KEEP.forEach(id => { if (s[id] === undefined) return; const el = $(id); el.type === "checkbox" ? el.checked = s[id] : el.value = s[id]; });
     const m = document.querySelector(`input[name="o-mode"][value="${MODES[s.mode] ? s.mode : "v"}"]`); if (m) m.checked = true;
     if (SIZES[s.size]) setSize(s.size, false);

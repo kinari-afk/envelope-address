@@ -694,10 +694,11 @@ const Z_DEFAULT = ["訪問看護指示書依頼書在中", "訪問看護報告�
 /* 郵便番号枠（定形封筒の標準的な位置）
    上端から12mm・右端から8mm。枠は幅5.7×高さ8mm。
    上3桁は7mm間隔、下4桁は6.8mm間隔、全長47.7mm。 */
-/* きなりの社用封筒（長形3号）：下に社名・住所・2事業所の□が印刷済み。写真から測った位置（mm、封筒の左上が原点）。
+/* きなりの社用封筒（長形3号）：下に社名・住所・2事業所の□が印刷済み。位置は mm、封筒の左上が原点。
+   □の中心は、試し刷り（12/4）で✓が左に約0.6mm・上に約1.7mmずれたのを直した値。
    宛名はこの部分に重ねない。差出人は印刷せず、選んだ事業所の□に✓を入れる */
 const KINARI = { size: "naga3", limit: 166, zoneTop: 175,
-  checks: [{ re: /訪問看護/, label: "訪問看護ステーション", x: 28.9, y: 201.1 }, { re: /居宅/, label: "居宅介護支援事業所", x: 28.9, y: 214.6 }] };
+  checks: [{ re: /訪問看護/, label: "訪問看護ステーション", x: 29.5, y: 202.8 }, { re: /居宅/, label: "居宅介護支援事業所", x: 29.5, y: 216.3 }] };
 const useKinari = o => !!o.kinari && o.size === KINARI.size && o.mode !== "h";
 const kinariCheck = snd => snd && KINARI.checks.find(c => c.re.test(snd.name || ""));
 const ZIP = { top: 12, right: 8, w: 5.7, h: 8, lefts: [0, 7, 14, 21.6, 28.4, 35.2, 42], total: 47.7 };
@@ -943,7 +944,7 @@ function layoutFront(e, snd, o, kinSnd) {
     it.push({ t: "kzone", x: 6, y: KINARI.zoneTop, w: W - 12, h: H - KINARI.zoneTop - 3 });
     KINARI.checks.forEach(c => it.push({ t: "kbox", x: c.x, y: c.y, s: 3.3 }));
     const c = kinariCheck(kinSnd);
-    if (c) it.push({ t: "check", x: c.x, y: c.y, s: 3.6 });
+    if (c) it.push({ t: "check", x: c.x, y: c.y, s: 3.2 });   // □（約3.3mm）に収まる大きさ
   }
   return { W, H, items: it.filter(Boolean) };
 }

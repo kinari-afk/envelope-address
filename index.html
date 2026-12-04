@@ -763,12 +763,32 @@ function zipItems(zip, W, o, withDigits) {
    分け目は、真ん中にいちばん近い空白（姓と名のあいだ、肩書きと名前のあいだ）。空白がなければ真ん中。 */
 const needsTwoLines = (name, fitFont, maxFont) => [...name].length >= 4 && fitFont < maxFont * 0.8;
 function splitName(name) {
-  const chars = [...name.trim()], mid = chars.length / 2;
+  const chars = [...name.trim()], n = chars.length, mid = n / 2;
+  const nearest = list => list.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a);
+  const cut = (i, skip = 0) => [chars.slice(0, i).join("").trim(), chars.slice(i + skip).join("").trim()];
+  // 1) 空白があれば、真ん中にいちばん近い空白で（姓と名のあいだなど）
   const spaces = chars.map((c, i) => (c === " " || c === "　") ? i : -1).filter(i => i > 0);
-  const i = spaces.length ? spaces.reduce((a, b) => Math.abs(b - mid) < Math.abs(a - mid) ? b : a) : Math.ceil(mid);
-  const skip = spaces.length ? 1 : 0;
-  return [chars.slice(0, i).join("").trim(), chars.slice(i + skip).join("").trim()];
+  if (spaces.length) return cut(nearest(spaces), 1);
+  // 2) 事業所の種類を表す言葉の後ろで（訪問看護ステーション｜きなり、株式会社｜KINARI など）。
+  //    「〇〇クリニック」の前では切らない（2行目が「クリニック」だけになる）。法人の種類（〇〇｜株式会社）だけは前でも切る。どちらも2文字以上残るところだけ
+  const text = chars.join(""), at = [];
+  for (const m of text.matchAll(NAME_WORDS)) {
+    const s0 = [...text.slice(0, m.index)].length, e0 = s0 + [...m[0]].length;
+    const cand = LEGAL_WORDS.test(m[0]) ? [s0, e0] : [e0];
+    for (const i of cand) if (i >= 2 && n - i >= 2) at.push(i);
+  }
+  if (at.length) return cut(nearest(at));
+  // 3) 字の種類（漢字・カタカナ・ひらがな・英数字）が変わるところで
+  const kind = c => /[\u30A0-\u30FF]/.test(c) ? "k" : /[\u3040-\u309F]/.test(c) ? "h" : /[A-Za-z0-9Ａ-Ｚａ-ｚ０-９]/.test(c) ? "a" : "j";
+  const bd = chars.map((c, i) => i >= 2 && n - i >= 2 && kind(chars[i - 1]) !== kind(c) && chars[i] !== "ー" ? i : -1).filter(i => i > 0);
+  if (bd.length) return cut(nearest(bd));
+  // 4) どれもなければ真ん中で
+  return cut(Math.ceil(mid));
 }
+const LEGAL_WORDS = /^(社会福祉法人|一般社団法人|医療法人社団|医療法人|株式会社|有限会社|合同会社)$/;
+// 名前の中で区切ってよい言葉（長いものから順に試す）
+const NAME_WORDS = new RegExp(["訪問看護ステーション", "居宅介護支援事業所", "地域包括支援センター", "社会福祉法人", "一般社団法人", "医療法人社団", "医療法人",
+  "株式会社", "有限会社", "合同会社", "ステーション", "事業所", "クリニック", "診療所", "病院", "医院", "センター", "薬局", "支店", "営業所"].join("|"), "g");
 // 横書きの氏名（1行か2行）。次の行の位置と字の大きさを返す
 function nameH(it, nm, honor, x, y, width, maxF, spread) {
   const one = toHalfDigits(nm) + honor;

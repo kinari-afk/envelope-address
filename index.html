@@ -418,7 +418,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
         <span class="meta" id="pv-meta"></span>
       </div>
       <div class="previews" id="previews"></div>
-      <div class="howto"><b>印刷のしかた：</b>PDFは倍率100%で印刷されるよう指定済みです。印刷画面で用紙サイズを封筒にし、倍率が<b>「実際のサイズ」（100%）</b>になっているか確かめてください。</div>
+      <div class="howto"><b>印刷のしかた：</b>印刷画面で、給紙方法を<b>「手差し」</b>、用紙サイズを封筒にし、倍率が<b>「実際のサイズ」（100%）</b>か確かめてください。封筒は手差しトレイにセットします。</div>
     </main>
   </div>
 </div>
@@ -578,10 +578,11 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
       <h4 id="m-2">2. 印刷のしかた</h4>
       <ol>
         <li>保存したPDFを <b>Adobe Acrobat Reader</b> で開きます（倍率100%で開きます）。</li>
-        <li>印刷画面で、用紙サイズを封筒（長形3号など）にします。</li>
+        <li>印刷画面の「プロパティ」（または「詳細設定」）で、<b>給紙方法を「手差し」</b>、用紙サイズを封筒（長形3号など）にします。</li>
         <li>倍率が「<b>実際のサイズ</b>」（100%）になっているか確かめます。「用紙に合わせる」だと位置がずれます。</li>
-        <li>封筒をプリンタの手差しトレイなどにセットして印刷します。</li>
+        <li>封筒をプリンタの<b>手差しトレイ</b>にセットして印刷します。向き（上下・表裏）はプリンタの説明書や手差しトレイの絵に合わせます。</li>
       </ol>
+      <p class="note">給紙方法はPDFやブラウザからは指定できず、プリンタ側の設定です。毎回選ぶのが手間なときは、Windowsの「プリンターとスキャナー」で同じプリンタをもう1台追加して「封筒用」と名前を付け、その印刷設定の初期値を「手差し・長形3号」にしておくと、印刷するときにプリンタを「封筒用」に切り替えるだけで済みます。</p>
       <p>初めてのときは、左の列の「試し刷り用に赤枠も印刷」をオンにして普通紙に印刷し、封筒と重ねて透かして確かめます。ずれていたら「位置の微調整」で直します（右・下はプラス、左・上はマイナス、単位はmm）。</p>
 
       <h4 id="m-3">3. よく使う宛先</h4>
@@ -1195,7 +1196,7 @@ async function exportPdf(entries, label, opt = {}) {
   catch (err) { status("PDFを作れませんでした：" + (err.message || err), "err"); return false; }
   if (!(await saveFile(filename, blob))) return false;
   const n = logSent(entries, opt.how || "PDF");
-  status(`保存しました：${filename}${n ? `（送付記録に ${n} 件）` : ""}`, "ok");
+  status(`保存しました：${filename}${n ? `（送付記録に ${n} 件）` : ""}。印刷画面で給紙を「手差し」に、倍率を100%にしてください。`, "ok");
   return filename;
 }
 
@@ -1376,7 +1377,7 @@ $("q-pdf").onclick = async () => {
     done.push(fn);
   }
   status((done.length > 1 ? `封筒の大きさごとに ${done.length} つのPDFに分けて保存しました：${done.join("、")}。` : `保存しました：${done[0]}。`) +
-    "送付記録にも残しました。印刷が済んだら「全部外す」でリストを空にできます。", "ok");
+    "印刷画面で給紙を「手差し」に、倍率を100%にしてください。印刷が済んだら「全部外す」でリストを空にできます。", "ok");
 };
 $("q-print").onclick = () => printEntries(queue);
 $("q-clear").onclick = () => {

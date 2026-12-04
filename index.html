@@ -57,7 +57,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--u
   padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 .top h1 { font-size: 17px; margin: 0; letter-spacing: .04em; white-space: nowrap; }
 .top .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
-.top .status { margin: 0 0 0 4px; flex: 1 1 220px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.4; }
+.top .status { margin: 0 0 0 4px; flex: 1 1 140px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.4; }
 .top-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 /* オンオフのスイッチ（入力のヒント） */
 .switch { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; user-select: none; position: relative; }
@@ -262,6 +262,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
     </div>
     <div class="top-right">
       <label class="switch" title="入力欄にマウスを乗せたりクリックしたりすると、説明が出ます"><input type="checkbox" id="o-tips" role="switch"><span class="sw"></span>入力のヒント</label>
+      <button id="b-theme" aria-live="polite">表示：自動</button>
       <button id="b-help">使い方</button>
     </div>
   </header>
@@ -563,7 +564,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
         <a href="#m-5">5. まとめて印刷</a><a href="#m-6">6. 返信用封筒</a><a href="#m-7">7. ラベルシート</a><a href="#m-8">8. 送付記録</a>
         <a href="#m-9">9. データの保存とバックアップ</a><a href="#m-10">10. 困ったとき</a>
       </nav>
-      <p class="note">画面右上の「<b>入力のヒント</b>」をオンにすると、入力欄にマウスを乗せたときに、その欄の説明が出ます。</p>
+      <p class="note">画面右上の「<b>入力のヒント</b>」をオンにすると、入力欄にマウスを乗せたときに、その欄の説明が出ます。「<b>表示</b>」ボタンで、画面の明るさを 自動・ライト・ダーク に切り替えられます（印刷の色は変わりません）。</p>
 
       <h4 id="m-1">1. 封筒を1枚つくる</h4>
       <ol>
@@ -1900,6 +1901,26 @@ $("s-list").addEventListener("click", ev => {
 
 document.querySelectorAll("dialog [data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 
+/* ───────── 画面の明るさ（自動・ライト・ダーク） ─────────
+   自動＝パソコンの設定に合わせる。ライト・ダークは data-theme で上書きする（封筒のプレビューは常に紙の色） */
+const THEMES = ["auto", "light", "dark"], THEME_LABEL = { auto: "自動", light: "ライト", dark: "ダーク" };
+const hostTheme = document.documentElement.getAttribute("data-theme");   // 共有ページ側が付けている値（あれば）
+let theme = THEMES.includes(store.get("atena.theme", "auto")) ? store.get("atena.theme", "auto") : "auto";
+function applyTheme() {
+  const root = document.documentElement;
+  if (theme !== "auto") root.setAttribute("data-theme", theme);
+  else if (hostTheme) root.setAttribute("data-theme", hostTheme);
+  else root.removeAttribute("data-theme");
+  $("b-theme").textContent = "表示：" + THEME_LABEL[theme];
+  $("b-theme").title = "画面の明るさを切り替えます（いま：" + THEME_LABEL[theme] + "。押すたびに 自動 → ライト → ダーク）";
+}
+$("b-theme").onclick = () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  store.set("atena.theme", theme); applyTheme();
+  status(theme === "auto" ? "画面の明るさを「自動」にしました（パソコンの設定に合わせます）。" : `画面を${THEME_LABEL[theme]}モードにしました。`);
+};
+applyTheme();
+
 /* ───────── 使い方説明書 ───────── */
 $("b-help").onclick = () => { $("dlg-help").showModal(); $("manual").scrollTop = 0; };
 $("manual").addEventListener("click", ev => {
@@ -1948,6 +1969,7 @@ const TIPS = {
   "b-q-add": "いま画面の宛名を印刷リストに入れます。宛名を変えて何度も押すと、まとめて印刷できます。",
   "b-queue": "印刷リストを開きます。まとめてPDF・ラベルシートへの印刷・順番の入れ替えができます。",
   "b-book": "登録した宛先の一覧です。検索・まとめてPDF・Excel（CSV）からの取り込み・バックアップができます。",
+  "b-theme": "画面の明るさを切り替えます。押すたびに 自動（パソコンの設定に合わせる）→ ライト → ダーク の順に変わります。封筒のプレビューと印刷の色は変わりません。",
   "b-log": "PDFを作った記録（いつ・誰に・何を送ったか）を見られます。",
 };
 let tipsOn = store.get("atena.tips", false);

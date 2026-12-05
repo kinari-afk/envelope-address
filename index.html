@@ -58,6 +58,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--u
 .top h1 { font-size: 17px; margin: 0; letter-spacing: .04em; white-space: nowrap; }
 .top .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; }
 .top .status { margin: 0 0 0 4px; flex: 1 1 140px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.4; }
+/* シンプル表示：.adv を隠す。.auto は値が入っているとき（.filled）だけ見せる */
+body.simple .adv:not(.filled) { display: none !important; }
 .top-right { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 /* オンオフのスイッチ（入力のヒント） */
 .switch { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; cursor: pointer; white-space: nowrap; user-select: none; position: relative; }
@@ -261,6 +263,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
       <p class="status status-line" role="status" aria-live="polite"></p>
     </div>
     <div class="top-right">
+      <label class="switch" title="よく使う項目だけにした画面にします"><input type="checkbox" id="o-simple" role="switch"><span class="sw"></span>シンプル表示</label>
       <label class="switch" title="入力欄にマウスを乗せたりクリックしたりすると、説明が出ます"><input type="checkbox" id="o-tips" role="switch"><span class="sw"></span>入力のヒント</label>
       <button id="b-theme" aria-live="polite">表示：自動</button>
       <button id="b-help">使い方</button>
@@ -285,8 +288,8 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
               <option value="you4">洋形4号（235×105）</option>
             </select>
           </label>
-          <label class="check" id="w-kinari" style="margin-top:6px"><input type="checkbox" id="o-kinari" checked>きなりの社用封筒（下に社名入り）</label>
-          <p class="hint" id="kinari-hint"></p>
+          <label class="check adv" id="w-kinari" style="margin-top:6px"><input type="checkbox" id="o-kinari" checked>きなりの社用封筒（下に社名入り）</label>
+          <p class="hint adv" id="kinari-hint"></p>
         </section>
 
         <section>
@@ -303,7 +306,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
           </div>
         </section>
 
-        <section>
+        <section class="adv">
           <h2>位置の微調整（mm）</h2>
           <div class="adjust">
             <label class="f">郵便番号 左右<input type="number" id="o-zdx" step="0.5" value="0"></label>
@@ -334,16 +337,16 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
             <p class="hint full zip-hint" id="zip-hint" aria-live="polite"></p>
             <label class="f full">住所<input type="text" id="f-addr1" autocomplete="off"></label>
             <label class="f full">建物名・部屋番号<input type="text" id="f-addr2" autocomplete="off"></label>
-            <label class="f full">会社・団体名<input type="text" id="f-company" autocomplete="off"></label>
-            <label class="f full">部署・役職<input type="text" id="f-dept" autocomplete="off"></label>
+            <label class="f full adv auto" id="w-company">会社・団体名<input type="text" id="f-company" autocomplete="off"></label>
+            <label class="f full adv auto" id="w-dept">部署・役職<input type="text" id="f-dept" autocomplete="off"></label>
             <label class="f full">氏名<input type="text" id="f-name" placeholder="姓と名のあいだは全角スペース" autocomplete="off"></label>
-            <label class="f">文字の大きさ
+            <label class="f adv auto" id="w-scale">文字の大きさ
               <select id="f-scale">
                 <option value="0.85">小さめ</option><option value="0.92">少し小さめ</option><option value="1" selected>標準</option>
                 <option value="1.08">少し大きめ</option><option value="1.15">大きめ</option><option value="1.25">かなり大きめ</option>
               </select>
             </label>
-            <p class="hint" style="align-self:end;margin:0 0 4px">宛先ごとに覚えます。長い住所や氏名は、はみ出さないよう自動で小さくなります。</p>
+            <p class="hint adv" style="align-self:end;margin:0 0 4px">宛先ごとに覚えます。長い住所や氏名は、はみ出さないよう自動で小さくなります。</p>
           </div>
           <p class="hint" id="honor-hint"></p>
           <div class="btns" style="margin-top:8px">
@@ -401,7 +404,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
           </div>
         </details>
 
-        <section>
+        <section class="adv">
           <h2>返信用封筒</h2>
           <div class="btns"><button class="small" id="r-open">返信用封筒をつくる…</button></div>
           <p class="hint">差出人（事業所）あての封筒を、敬称「行」で作り、送る封筒と一緒に印刷リストに入れます。</p>
@@ -566,6 +569,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
       </nav>
       <p class="note">画面右上の「<b>入力のヒント</b>」をオンにすると、入力欄にマウスを乗せたときに、その欄の説明が出ます。「<b>表示</b>」ボタンで、画面の明るさを 自動・ライト・ダーク に切り替えられます（印刷の色は変わりません）。</p>
 
+      <p><b>シンプル表示</b>：右上の「シンプル表示」をオンにすると、よく使う項目だけの画面になります。隠れるのは「きなりの社用封筒」（常にオン）、「位置の微調整」と「試し刷り」（微調整は標準表示で決めた値を使い、試し刷りはしない）、「返信用封筒」、宛先の「会社・団体名」「部署・役職」「文字の大きさ」です。呼び出した宛先に会社名などが入っているときは、その欄だけ表示されます。設定はパソコン（ブラウザ）ごとに覚えます。</p>
       <h4 id="m-1">1. 封筒を1枚つくる</h4>
       <ol>
         <li>左の列で<b>封筒</b>（長形3号・角形2号など）と<b>書き方</b>（縦書き・ラベル風・横書き）を選びます。</li>
@@ -1067,10 +1071,12 @@ const readEntry = () => {
   return e;
 };
 const readSender = () => ({ zip: val("s-zip"), addr1: val("s-addr1"), addr2: val("s-addr2"), name: val("s-name") });
+// シンプル表示では、社用封筒は常にオン・試し刷りは常にオフ（標準表示で選んだ値はそのまま残る）。位置の微調整は標準表示で決めた値を使う
+let simple = store.get("atena.simple", false) === true;
 function readOpts() {
   return {
     size: currentSize, mode: document.querySelector('input[name="o-mode"]:checked').value,
-    kinari: val("o-kinari"), kanji: val("o-kanji"), zipbox: val("o-zipbox"), labelbox: val("o-labelbox"), test: val("o-test"), spos: val("s-pos"),
+    kinari: simple || val("o-kinari"), kanji: val("o-kanji"), zipbox: val("o-zipbox"), labelbox: val("o-labelbox"), test: !simple && val("o-test"), spos: val("s-pos"),
     ztext: val("z-text"), zred: val("z-redink"), zbox: val("z-box"),
     zdx: +val("o-zdx") || 0, zdy: +val("o-zdy") || 0, dx: +val("o-dx") || 0, dy: +val("o-dy") || 0,
   };
@@ -1101,6 +1107,10 @@ function render() {
   $("w-kanji").hidden = o.mode !== "v";
   $("w-labelbox").hidden = o.mode !== "lab";
   $("w-kinari").hidden = !(o.size === KINARI.size && o.mode !== "h");
+  // シンプル表示でも、呼び出した宛先に会社名・部署・文字の大きさが入っていれば、その欄は見せる（見えないまま印刷されないように）
+  $("w-company").classList.toggle("filled", !!e.company);
+  $("w-dept").classList.toggle("filled", !!e.dept);
+  $("w-scale").classList.toggle("filled", (e.scale ?? 1) !== 1);
   const kin = useKinari(o), kc = kinariCheck(readSender());
   $("kinari-hint").textContent = !kin ? "" : "下の社名・住所の部分には印刷しません。差出人は印刷せず、" +
     (kc ? `「${kc.label}」の□に✓を入れます。` : "差出人で訪問看護ステーションか居宅介護支援事業所を選ぶと、その□に✓を入れます。");
@@ -1943,6 +1953,21 @@ $("b-theme").onclick = () => {
 };
 applyTheme();
 
+/* ───────── シンプル表示（よく使う項目だけ） ───────── */
+function applySimple() {
+  document.body.classList.toggle("simple", simple);
+  $("o-simple").checked = simple;
+}
+$("o-simple").onchange = () => {
+  simple = $("o-simple").checked; store.set("atena.simple", simple); applySimple(); render();
+  status(simple ? "シンプル表示にしました。社用封筒はオン、試し刷りはオフで印刷します。" : "標準表示にしました。すべての項目が出ています。");
+};
+// URL に ?simple を付けて開くと、シンプル表示で始まる（?standard で標準表示）
+{ const q = new URLSearchParams(location.search);
+  if (q.has("simple")) { simple = true; store.set("atena.simple", true); }
+  if (q.has("standard")) { simple = false; store.set("atena.simple", false); } }
+applySimple();
+
 /* ───────── 使い方説明書 ───────── */
 $("b-help").onclick = () => { $("dlg-help").showModal(); $("manual").scrollTop = 0; };
 $("manual").addEventListener("click", ev => {
@@ -1991,6 +2016,7 @@ const TIPS = {
   "b-q-add": "いま画面の宛名を印刷リストに入れます。宛名を変えて何度も押すと、まとめて印刷できます。",
   "b-queue": "印刷リストを開きます。まとめてPDF・ラベルシートへの印刷・順番の入れ替えができます。",
   "b-book": "登録した宛先の一覧です。検索・まとめてPDF・Excel（CSV）からの取り込み・バックアップができます。",
+  "o-simple": "オンにすると、よく使う項目だけの画面になります（社用封筒はオン・試し刷りはオフ・位置の微調整は標準表示で決めた値）。オフで全部の項目に戻ります。",
   "b-theme": "画面の明るさを切り替えます。押すたびに 自動（パソコンの設定に合わせる）→ ライト → ダーク の順に変わります。封筒のプレビューと印刷の色は変わりません。",
   "b-log": "PDFを作った記録（いつ・誰に・何を送ったか）を見られます。",
 };

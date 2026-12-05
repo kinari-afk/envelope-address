@@ -336,7 +336,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
             </label>
             <p class="hint full zip-hint" id="zip-hint" aria-live="polite"></p>
             <label class="f full">住所<input type="text" id="f-addr1" autocomplete="off"></label>
-            <label class="f full">建物名・部屋番号<input type="text" id="f-addr2" autocomplete="off"></label>
+            <label class="f full adv auto" id="w-addr2">建物名・部屋番号<input type="text" id="f-addr2" autocomplete="off"></label>
             <label class="f full adv auto" id="w-company">会社・団体名<input type="text" id="f-company" autocomplete="off"></label>
             <label class="f full adv auto" id="w-dept">部署・役職<input type="text" id="f-dept" autocomplete="off"></label>
             <label class="f full">氏名<input type="text" id="f-name" placeholder="姓と名のあいだは全角スペース" autocomplete="off"></label>
@@ -569,7 +569,7 @@ dialog.wide { width: min(900px, calc(100vw - 32px)); }
       </nav>
       <p class="note">画面右上の「<b>入力のヒント</b>」をオンにすると、入力欄にマウスを乗せたときに、その欄の説明が出ます。「<b>表示</b>」ボタンで、画面の明るさを 自動・ライト・ダーク に切り替えられます（印刷の色は変わりません）。</p>
 
-      <p><b>シンプル表示</b>：右上の「シンプル表示」をオンにすると、よく使う項目だけの画面になります。隠れるのは「きなりの社用封筒」（常にオン）、「位置の微調整」と「試し刷り」（微調整は標準表示で決めた値を使い、試し刷りはしない）、「返信用封筒」、宛先の「会社・団体名」「部署・役職」「文字の大きさ」です。呼び出した宛先に会社名などが入っているときは、その欄だけ表示されます。設定はパソコン（ブラウザ）ごとに覚えます。</p>
+      <p><b>シンプル表示</b>：右上の「シンプル表示」をオンにすると、よく使う項目だけの画面になります。隠れるのは「きなりの社用封筒」（常にオン）、「位置の微調整」と「試し刷り」（微調整は標準表示で決めた値を使い、試し刷りはしない）、「返信用封筒」、宛先の「建物名・部屋番号」「会社・団体名」「部署・役職」「文字の大きさ」です。呼び出した宛先に建物名や会社名などが入っているときは、その欄だけ表示されます。設定はパソコン（ブラウザ）ごとに覚えます。</p>
       <h4 id="m-1">1. 封筒を1枚つくる</h4>
       <ol>
         <li>左の列で<b>封筒</b>（長形3号・角形2号など）と<b>書き方</b>（縦書き・ラベル風・横書き）を選びます。</li>
@@ -1108,6 +1108,7 @@ function render() {
   $("w-labelbox").hidden = o.mode !== "lab";
   $("w-kinari").hidden = !(o.size === KINARI.size && o.mode !== "h");
   // シンプル表示でも、呼び出した宛先に会社名・部署・文字の大きさが入っていれば、その欄は見せる（見えないまま印刷されないように）
+  $("w-addr2").classList.toggle("filled", !!e.addr2);
   $("w-company").classList.toggle("filled", !!e.company);
   $("w-dept").classList.toggle("filled", !!e.dept);
   $("w-scale").classList.toggle("filled", (e.scale ?? 1) !== 1);
